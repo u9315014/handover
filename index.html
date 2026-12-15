@@ -1,0 +1,3068 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>彰秀影像醫學部｜手機快速交班產生器</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #e0f2fe;
+      --header-grad: linear-gradient(135deg, #0f172a 0%, #0369a1 60%, #0284c7 100%);
+      --page-bg: linear-gradient(160deg, #e0f2fe 0%, #f1f5f9 48%, #e2e8f0 100%);
+      --orb-1: rgba(2, 132, 199, 0.16);
+      --orb-2: rgba(14, 165, 233, 0.14);
+      --teal: #0d9488;
+      --ok-bg: rgba(236, 253, 245, 0.96);
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --warn-bg: rgba(254, 242, 242, 0.97);
+      --warn-border: #ef4444;
+      --warn-text: #991b1b;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+      --bottom-h: 74px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: transparent;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.45;
+      padding-bottom: calc(var(--bottom-h) + 28px);
+    }
+
+    /* 全頁動態節氣／季節／國定假日背景層 */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: var(--page-bg);
+      transition: background 0.85s ease;
+    }
+
+    .ambient-bg::before,
+    .ambient-bg::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(48px);
+      pointer-events: none;
+      transition: background 0.85s ease;
+    }
+
+    .ambient-bg::before {
+      width: 340px;
+      height: 340px;
+      top: -60px;
+      right: -70px;
+      background: var(--orb-1);
+    }
+
+    .ambient-bg::after {
+      width: 360px;
+      height: 360px;
+      bottom: 40px;
+      left: -80px;
+      background: var(--orb-2);
+    }
+
+    /* 飄浮節氣／節慶微粒子圖層（不干擾點擊與閱讀） */
+    .ambient-particles {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    @keyframes floatSlow {
+      0% {
+        transform: translateY(-10vh) translateX(0) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.55;
+      }
+      85% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translateY(108vh) translateX(22px) rotate(320deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes swayGentle {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        opacity: 0.35;
+      }
+      50% {
+        transform: translateY(-12px) scale(1.08);
+        opacity: 0.6;
+      }
+    }
+
+    .particle-item {
+      position: absolute;
+      user-select: none;
+      will-change: transform, opacity;
+    }
+
+    .particle-fall {
+      animation: floatSlow linear infinite;
+    }
+
+    .particle-glow {
+      animation: swayGentle ease-in-out infinite;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+      min-height: 44px;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    /* 頂部固定標頭 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--header-grad);
+      color: #fff;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.24);
+      transition: background 0.75s ease;
+    }
+
+    .topbar-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-top {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      border-radius: 10px;
+      padding: 6px 8px;
+      min-height: 36px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* 三大班別分頁按鈕 */
+    .shift-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .shift-tab {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 4px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      box-shadow: var(--shadow);
+    }
+
+    .shift-tab .icon {
+      font-size: 1.25rem;
+    }
+
+    .shift-tab .sub-time {
+      font-size: 0.74rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .shift-tab.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
+    }
+
+    /* 日期與節氣節日橫幅卡片 */
+    .date-box {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .date-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .roc-badge {
+      font-size: 1.04rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      background: var(--primary-light);
+      padding: 6px 12px;
+      border-radius: 10px;
+      letter-spacing: 0.03em;
+    }
+
+    .date-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .date-quick {
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(241, 245, 249, 0.9);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 800;
+      border: 2px solid transparent;
+    }
+
+    .date-quick.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary-dark);
+    }
+
+    .date-picker {
+      max-width: 142px;
+      min-height: 44px;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      background: #fff;
+    }
+
+    /* 節氣／季節／國定假日資訊列 */
+    .atmosphere-bar {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .atmo-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .atmo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      color: var(--text);
+    }
+
+    .atmo-pill.holiday-pill {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    .atmo-pill.solar-pill {
+      background: var(--primary-light);
+      border-color: #7dd3fc;
+      color: var(--primary-dark);
+    }
+
+    .btn-theme-trigger {
+      min-height: 34px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* 區塊標題與卡片 */
+    .sec-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 16px 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    /* 正常/異常切換大按鈕卡片 */
+    .check-card {
+      background: var(--ok-bg);
+      backdrop-filter: blur(6px);
+      border: 2px solid var(--ok-border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .check-card.abnormal {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .check-trigger {
+      width: 100%;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .check-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--ok-text);
+      flex: 1;
+    }
+
+    .check-card.abnormal .check-title {
+      color: var(--warn-text);
+    }
+
+    .badge-status {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fff;
+      background: #10b981;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .check-card.abnormal .badge-status {
+      background: #ef4444;
+    }
+
+    .check-panel {
+      padding: 10px 12px 12px;
+      border-top: 1px dashed rgba(239, 68, 68, 0.35);
+    }
+
+    /* 大夜第 6 點「昨日異常簡訊皆已回覆」呼吸閃爍與「⚠️ 要確喔」徽章 */
+    @keyframes pulseAlert {
+      0%, 100% {
+        background-color: #fff7ed;
+        border-color: #f97316;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25);
+      }
+      50% {
+        background-color: #fee2e2;
+        border-color: #ef4444;
+        box-shadow: 0 0 16px 3px rgba(239, 68, 68, 0.45);
+      }
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1.05);
+        background-color: #dc2626;
+      }
+      50% {
+        opacity: 0.2;
+        transform: scale(0.95);
+        background-color: #ea580c;
+      }
+    }
+
+    .check-card.sms-alert-card {
+      animation: pulseAlert 1.05s ease-in-out infinite;
+    }
+
+    .sms-alert-card .check-title {
+      color: #991b1b;
+    }
+
+    .badge-sure {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.45);
+      animation: pulseBadge 1.05s ease-in-out infinite;
+    }
+
+    /* 獨立子區塊樣式 */
+    .sub-panel {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+
+    .sub-panel.warn-panel {
+      background: #fff8f8;
+      border-color: #fca5a5;
+    }
+
+    .sub-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .sub-panel.warn-panel .sub-panel-header {
+      color: #991b1b;
+      border-bottom-color: #fecaca;
+    }
+
+    /* 快選 Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: #ffffff;
+      color: var(--text);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary-dark);
+    }
+
+    .chip.warn-active {
+      background: #dc2626;
+      color: #fff;
+      border-color: #991b1b;
+    }
+
+    .chip.teal-active {
+      background: var(--teal);
+      color: #fff;
+      border-color: #0f766e;
+    }
+
+    /* 單選大按鈕網格 */
+    .radio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .radio-btn {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .radio-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    .radio-btn.warn-on {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    /* Stepper 數字調整器 */
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 8px 0;
+    }
+
+    .stepper-name {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stepper-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      min-width: 48px;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--primary-light);
+      border: 1.5px solid #7dd3fc;
+      color: var(--primary-dark);
+      font-size: 1.15rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn.warn-step {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .step-val {
+      min-width: 64px;
+      text-align: center;
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-val.warn-val {
+      color: #dc2626;
+      font-size: 1.45rem;
+    }
+
+    /* 4顆步進按鈕列 (-1000 / -100 / +100 / +1000) */
+    .step-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .step-pill-btn {
+      min-height: 44px;
+      padding: 8px 4px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    /* 南平病房識別即時組合預覽條 */
+    .ward-combo-preview {
+      background: #f0f9ff;
+      border: 1.5px dashed #0284c7;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 輸入框與小按鈕 */
+    .input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8;
+      font-size: 0.96rem;
+      font-weight: 700;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 800;
+      background: var(--primary);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn.gray {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn.red {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    /* 已加入項目列表 */
+    .item-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* 即時預覽區 */
+    .preview-box {
+      background: #6b8bb8;
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .preview-area {
+      width: 100%;
+      min-height: 240px;
+      background: #a4e577;
+      color: #0f172a;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      font-weight: 600;
+      resize: vertical;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+
+    /* 固定底部操作列 */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .bottom-grid {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-main {
+      padding: 12px 10px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .btn-copy {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+    }
+
+    .btn-line {
+      background: linear-gradient(135deg, #06c755, #05a847);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(15, 23, 42, 0.94);
+      color: #fff;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 抽屜彈窗 (歷史紀錄 / 重置確認 / 節氣節日主題預覽) */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 90;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-mask.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 640px;
+      max-height: 84vh;
+      overflow-y: auto;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px 26px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.2);
+    }
+
+    .hist-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+
+    .hist-pre {
+      margin: 6px 0 8px;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      color: var(--text);
+      background: #fff;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .theme-sec-label {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: var(--text-muted);
+      margin: 12px 0 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全頁動態節氣／季節／國定假日背景圖層 -->
+  <div id="ambientBg" class="ambient-bg" aria-hidden="true"></div>
+  <div id="ambientParticles" class="ambient-particles" aria-hidden="true"></div>
+
+  <!-- 頂部固定標頭 -->
+  <header class="topbar">
+    <div class="topbar-title">彰秀影像醫學部｜快速交班</div>
+    <div class="topbar-actions">
+      <button class="btn-top" type="button" data-action="open-history">📜 紀錄</button>
+      <button class="btn-top" type="button" data-action="download-html">⬇️ 下載</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 班別切換分頁列 -->
+    <nav class="shift-tabs" aria-label="交班班別">
+      <button class="shift-tab" type="button" data-action="switch-shift" data-shift="nanping">
+        <span class="icon">🏥</span>
+        <span>南平交班</span>
+        <span class="sub-time">(17:00)</span>
+      </button>
+      <button class="shift-tab" type="button" data-action="switch-shift" data-shift="yanping">
+        <span class="icon">🧲</span>
+        <span>延平交班</span>
+        <span class="sub-time">(21:30)</span>
+      </button>
+      <button class="shift-tab" type="button" data-action="switch-shift" data-shift="night">
+        <span class="icon">🌙</span>
+        <span>大夜交班</span>
+        <span class="sub-time">(08:00)</span>
+      </button>
+    </nav>
+
+    <!-- 日期與節氣／季節／國定假日資訊列 -->
+    <section class="date-box">
+      <div class="date-top">
+        <div class="roc-badge" id="rocDateDisplay">115/12/15</div>
+        <div class="date-controls">
+          <button class="date-quick" type="button" data-action="set-date-offset" data-offset="0" id="btnToday">今天</button>
+          <button class="date-quick" type="button" data-action="set-date-offset" data-offset="-1" id="btnYesterday">昨天</button>
+          <input class="date-picker" type="date" id="datePicker" aria-label="選擇交班日期" />
+        </div>
+      </div>
+
+      <!-- 24節氣 / 季節 / 國定假日動態背景提示與一鍵預覽 -->
+      <div class="atmosphere-bar">
+        <div class="atmo-badges" id="atmoBadges"></div>
+        <button class="btn-theme-trigger" type="button" data-action="open-theme">🎨 節氣/節日背景</button>
+      </div>
+    </section>
+
+    <!-- 表單主體 -->
+    <div id="appBody"></div>
+
+    <!-- 即時預覽區 -->
+    <section class="preview-box">
+      <div class="preview-head">
+        <span>💬 即時交班純文字預覽</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-top" type="button" data-action="sync-preview" style="min-height:32px;padding:4px 8px;font-size:0.78rem;">🔄 重整</button>
+          <button class="btn-top" type="button" data-action="open-reset" style="min-height:32px;padding:4px 8px;font-size:0.78rem;">↺ 重置本班</button>
+        </div>
+      </div>
+      <textarea id="previewText" class="preview-area" spellcheck="false"></textarea>
+    </section>
+  </main>
+
+  <!-- 底部固定操作列 -->
+  <div class="bottom-bar">
+    <div class="bottom-grid">
+      <button class="btn-main btn-copy" type="button" data-action="copy-text">📋 一鍵複製交班</button>
+      <button class="btn-main btn-line" type="button" data-action="share-line">💬 傳送至 LINE</button>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 24節氣 / 季節 / 國定假日背景預覽抽屜 -->
+  <div id="themeModal" class="modal-mask">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:1.06rem;font-weight:900;">🎨 24節氣 · 季節 · 國定假日背景</span>
+        <button class="btn gray" type="button" data-action="close-theme" style="min-height:36px;padding:6px 12px;">關閉</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:0.84rem;color:var(--text-muted);font-weight:700;">
+        預設會自動依據上方交班日期切換背景，也可點擊下方按鈕立即體驗不同節氣與節日氛圍：
+      </p>
+      <button class="btn" type="button" data-action="reset-theme-auto" style="width:100%;margin-bottom:8px;">
+        🔄 恢復「自動跟隨交班日期」
+      </button>
+      <div id="themePickerList"></div>
+    </div>
+  </div>
+
+  <!-- 歷史紀錄抽屜 -->
+  <div id="historyModal" class="modal-mask">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-size:1.08rem;font-weight:900;">📜 最近 10 筆交班紀錄</span>
+        <button class="btn gray" type="button" data-action="close-history" style="min-height:36px;padding:6px 12px;">關閉</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 重置確認抽屜 -->
+  <div id="resetModal" class="modal-mask">
+    <div class="modal-box">
+      <div style="font-size:1.08rem;font-weight:900;margin-bottom:8px;">↺ 確定要重置目前班別嗎？</div>
+      <p style="margin:0 0 16px;color:var(--text-muted);font-size:0.92rem;">
+        目前分頁的所有項目與數字將恢復為預設值。
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="btn gray" type="button" data-action="close-reset">取消</button>
+        <button class="btn" type="button" data-action="confirm-reset" style="background:#ef4444;">確定重置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STATE_KEY = 'ch_show_rad_handover_state_v5';
+      const HIST_KEY = 'ch_show_rad_handover_history_v5';
+
+      /* =========================================
+         日期與時間工具
+         ========================================= */
+      function getOffsetDateStr(offsetDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      // 統一民國年補零格式 YYY/MM/DD
+      function toROCDate(isoDateStr) {
+        const parts = (isoDateStr || '').split('-');
+        if (parts.length !== 3) return isoDateStr;
+        const rocYear = String(Number(parts[0]) - 1911).padStart(3, '0');
+        return `${rocYear}/${parts[1]}/${parts[2]}`;
+      }
+
+      // 依目前時間自動預選班別：
+      // 00:00–10:59 -> 大夜交班 (日期預設昨天)
+      // 11:00–18:30 -> 南平交班 (今天)
+      // 18:31–23:59 -> 延平交班 (今天)
+      function detectInitialShift() {
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        if (mins <= 659) return 'night';
+        if (mins <= 1110) return 'nanping';
+        return 'yanping';
+      }
+
+      /* =========================================
+         24節氣、四季、台灣國定假日與主題引擎
+         ========================================= */
+      const SOLAR_TERMS_24 = [
+        { name: '小寒', season: '冬', emoji: '❄️', desc: '小寒料峭', particle: '❄️', mode: 'fall',
+          bg: 'linear-gradient(160deg, #dbeafe 0%, #eff6ff 50%, #e2e8f0 100%)',
+          header: 'linear-gradient(135deg, #1e3a8a 0%, #0369a1 65%, #0284c7 100%)',
+          primary: '#0284c7', primaryDark: '#0369a1', primaryLight: '#e0f2fe',
+          orb1: 'rgba(56, 189, 248, 0.24)', orb2: 'rgba(147, 197, 253, 0.24)' },
+        { name: '大寒', season: '冬', emoji: '🌨️', desc: '歲末大寒', particle: '❅', mode: 'fall',
+          bg: 'linear-gradient(160deg, #e0e7ff 0%, #f1f5f9 50%, #dbeafe 100%)',
+          header: 'linear-gradient(135deg, #1e1b4b 0%, #1d4ed8 65%, #2563eb 100%)',
+          primary: '#2563eb', primaryDark: '#1d4ed8', primaryLight: '#dbeafe',
+          orb1: 'rgba(99, 102, 241, 0.2)', orb2: 'rgba(59, 130, 246, 0.18)' },
+        { name: '立春', season: '春', emoji: '🌱', desc: '立春迎新', particle: '🌱', mode: 'glow',
+          bg: 'linear-gradient(160deg, #dcfce7 0%, #f0fdf4 50%, #fef9c3 100%)',
+          header: 'linear-gradient(135deg, #064e3b 0%, #059669 65%, #10b981 100%)',
+          primary: '#059669', primaryDark: '#047857', primaryLight: '#d1fae5',
+          orb1: 'rgba(52, 211, 153, 0.24)', orb2: 'rgba(250, 204, 21, 0.18)' },
+        { name: '雨水', season: '春', emoji: '🌧️', desc: '春雨潤物', particle: '💧', mode: 'fall',
+          bg: 'linear-gradient(160deg, #ccfbf1 0%, #f0fdfa 52%, #e0f2fe 100%)',
+          header: 'linear-gradient(135deg, #115e59 0%, #0d9488 65%, #0284c7 100%)',
+          primary: '#0d9488', primaryDark: '#0f766e', primaryLight: '#ccfbf1',
+          orb1: 'rgba(45, 212, 191, 0.24)', orb2: 'rgba(56, 189, 248, 0.2)' },
+        { name: '驚蟄', season: '春', emoji: '⚡', desc: '春雷驚蟄', particle: '🌿', mode: 'glow',
+          bg: 'linear-gradient(160deg, #ecfccb 0%, #f7fee7 50%, #dcfce7 100%)',
+          header: 'linear-gradient(135deg, #365314 0%, #4d7c0f 65%, #16a34a 100%)',
+          primary: '#4d7c0f', primaryDark: '#3f6212', primaryLight: '#ecfccb',
+          orb1: 'rgba(132, 204, 22, 0.22)', orb2: 'rgba(34, 197, 94, 0.18)' },
+        { name: '春分', season: '春', emoji: '🌸', desc: '春分花開', particle: '🌸', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fce7f3 0%, #fdf2f8 48%, #dcfce7 100%)',
+          header: 'linear-gradient(135deg, #831843 0%, #be185d 60%, #db2777 100%)',
+          primary: '#db2777', primaryDark: '#be185d', primaryLight: '#fce7f3',
+          orb1: 'rgba(244, 114, 182, 0.24)', orb2: 'rgba(167, 243, 208, 0.24)' },
+        { name: '清明', season: '春', emoji: '🍃', desc: '氣清景明', particle: '🍃', mode: 'fall',
+          bg: 'linear-gradient(160deg, #d1fae5 0%, #ecfdf5 50%, #e0f2fe 100%)',
+          header: 'linear-gradient(135deg, #065f46 0%, #0d9488 65%, #0284c7 100%)',
+          primary: '#0d9488', primaryDark: '#0f766e', primaryLight: '#d1fae5',
+          orb1: 'rgba(16, 185, 129, 0.22)', orb2: 'rgba(125, 211, 252, 0.2)' },
+        { name: '穀雨', season: '春', emoji: '🌾', desc: '雨生百穀', particle: '🌼', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fef9c3 0%, #ecfccb 52%, #dcfce7 100%)',
+          header: 'linear-gradient(135deg, #14532d 0%, #15803d 65%, #65a30d 100%)',
+          primary: '#15803d', primaryDark: '#166534', primaryLight: '#dcfce7',
+          orb1: 'rgba(234, 179, 8, 0.2)', orb2: 'rgba(74, 222, 128, 0.2)' },
+        { name: '立夏', season: '夏', emoji: '🌿', desc: '立夏初晴', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #cffafe 0%, #e0f2fe 50%, #fef9c3 100%)',
+          header: 'linear-gradient(135deg, #0e7490 0%, #0284c7 65%, #0ea5e9 100%)',
+          primary: '#0284c7', primaryDark: '#0369a1', primaryLight: '#cffafe',
+          orb1: 'rgba(6, 182, 212, 0.24)', orb2: 'rgba(253, 224, 71, 0.2)' },
+        { name: '小滿', season: '夏', emoji: '🌻', desc: '小滿盈潤', particle: '🌻', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fef3c7 0%, #fffbeb 50%, #e0f2fe 100%)',
+          header: 'linear-gradient(135deg, #92400e 0%, #d97706 65%, #0284c7 100%)',
+          primary: '#d97706', primaryDark: '#b45309', primaryLight: '#fef3c7',
+          orb1: 'rgba(245, 158, 11, 0.22)', orb2: 'rgba(56, 189, 248, 0.18)' },
+        { name: '芒種', season: '夏', emoji: '🌾', desc: '仲夏芒種', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fde68a 0%, #fefce8 48%, #d1fae5 100%)',
+          header: 'linear-gradient(135deg, #78350f 0%, #b45309 60%, #059669 100%)',
+          primary: '#b45309', primaryDark: '#92400e', primaryLight: '#fef3c7',
+          orb1: 'rgba(251, 191, 36, 0.25)', orb2: 'rgba(52, 211, 153, 0.18)' },
+        { name: '夏至', season: '夏', emoji: '☀️', desc: '夏至盛陽', particle: '☀️', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fed7aa 0%, #fef3c7 48%, #bae6fd 100%)',
+          header: 'linear-gradient(135deg, #9a3412 0%, #ea580c 60%, #0284c7 100%)',
+          primary: '#ea580c', primaryDark: '#c2410c', primaryLight: '#ffedd5',
+          orb1: 'rgba(249, 115, 22, 0.24)', orb2: 'rgba(56, 189, 248, 0.22)' },
+        { name: '小暑', season: '夏', emoji: '🍉', desc: '小暑清風', particle: '💦', mode: 'glow',
+          bg: 'linear-gradient(160deg, #bae6fd 0%, #e0f2fe 50%, #ffedd5 100%)',
+          header: 'linear-gradient(135deg, #0369a1 0%, #0284c7 60%, #f97316 100%)',
+          primary: '#0284c7', primaryDark: '#0369a1', primaryLight: '#e0f2fe',
+          orb1: 'rgba(14, 165, 233, 0.24)', orb2: 'rgba(251, 146, 60, 0.2)' },
+        { name: '大暑', season: '夏', emoji: '🔥', desc: '大暑炎夏', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fecaca 0%, #ffedd5 50%, #fef9c3 100%)',
+          header: 'linear-gradient(135deg, #991b1b 0%, #ea580c 60%, #d97706 100%)',
+          primary: '#ea580c', primaryDark: '#c2410c', primaryLight: '#ffedd5',
+          orb1: 'rgba(239, 68, 68, 0.2)', orb2: 'rgba(245, 158, 11, 0.24)' },
+        { name: '立秋', season: '秋', emoji: '🍂', desc: '立秋微涼', particle: '🍂', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fef3c7 0%, #fffbeb 50%, #f1f5f9 100%)',
+          header: 'linear-gradient(135deg, #78350f 0%, #b45309 65%, #d97706 100%)',
+          primary: '#b45309', primaryDark: '#92400e', primaryLight: '#fef3c7',
+          orb1: 'rgba(245, 158, 11, 0.24)', orb2: 'rgba(251, 191, 36, 0.18)' },
+        { name: '處暑', season: '秋', emoji: '🌤️', desc: '處暑雲淡', particle: '🍁', mode: 'fall',
+          bg: 'linear-gradient(160deg, #ffedd5 0%, #fefce8 50%, #e0f2fe 100%)',
+          header: 'linear-gradient(135deg, #9a3412 0%, #c2410c 65%, #0369a1 100%)',
+          primary: '#c2410c', primaryDark: '#9a3412', primaryLight: '#ffedd5',
+          orb1: 'rgba(234, 88, 12, 0.22)', orb2: 'rgba(125, 211, 252, 0.2)' },
+        { name: '白露', season: '秋', emoji: '🫧', desc: '白露凝霜', particle: '🫧', mode: 'glow',
+          bg: 'linear-gradient(160deg, #e0f2fe 0%, #f8fafc 50%, #fef3c7 100%)',
+          header: 'linear-gradient(135deg, #1e293b 0%, #0369a1 65%, #b45309 100%)',
+          primary: '#0369a1', primaryDark: '#075985', primaryLight: '#e0f2fe',
+          orb1: 'rgba(148, 163, 184, 0.24)', orb2: 'rgba(253, 230, 138, 0.22)' },
+        { name: '秋分', season: '秋', emoji: '🍁', desc: '秋分楓紅', particle: '🍁', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fed7aa 0%, #ffedd5 48%, #fef3c7 100%)',
+          header: 'linear-gradient(135deg, #7c2d12 0%, #c2410c 60%, #ea580c 100%)',
+          primary: '#c2410c', primaryDark: '#9a3412', primaryLight: '#ffedd5',
+          orb1: 'rgba(234, 88, 12, 0.26)', orb2: 'rgba(245, 158, 11, 0.24)' },
+        { name: '寒露', season: '秋', emoji: '🌾', desc: '寒露金風', particle: '🍂', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fde68a 0%, #f8fafc 52%, #e2e8f0 100%)',
+          header: 'linear-gradient(135deg, #451a03 0%, #92400e 65%, #475569 100%)',
+          primary: '#92400e', primaryDark: '#78350f', primaryLight: '#fef3c7',
+          orb1: 'rgba(217, 119, 6, 0.24)', orb2: 'rgba(148, 163, 184, 0.22)' },
+        { name: '霜降', season: '秋', emoji: '🧣', desc: '霜降深秋', particle: '🍁', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fecdd3 0%, #ffedd5 50%, #f1f5f9 100%)',
+          header: 'linear-gradient(135deg, #881337 0%, #be123c 60%, #9a3412 100%)',
+          primary: '#be123c', primaryDark: '#9f1239', primaryLight: '#ffe4e6',
+          orb1: 'rgba(225, 29, 72, 0.2)', orb2: 'rgba(234, 88, 12, 0.2)' },
+        { name: '立冬', season: '冬', emoji: '🍲', desc: '立冬暖陽', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #e0e7ff 0%, #f1f5f9 50%, #ffedd5 100%)',
+          header: 'linear-gradient(135deg, #1e293b 0%, #334155 60%, #0369a1 100%)',
+          primary: '#334155', primaryDark: '#1e293b', primaryLight: '#e2e8f0',
+          orb1: 'rgba(99, 102, 241, 0.2)', orb2: 'rgba(251, 146, 60, 0.18)' },
+        { name: '小雪', season: '冬', emoji: '🌨️', desc: '初冬小雪', particle: '❄️', mode: 'fall',
+          bg: 'linear-gradient(160deg, #dbeafe 0%, #f1f5f9 52%, #e0e7ff 100%)',
+          header: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 65%, #0284c7 100%)',
+          primary: '#1d4ed8', primaryDark: '#1e40af', primaryLight: '#dbeafe',
+          orb1: 'rgba(59, 130, 246, 0.22)', orb2: 'rgba(129, 140, 248, 0.2)' },
+        { name: '大雪', season: '冬', emoji: '❄️', desc: '仲冬大雪', particle: '❄️', mode: 'fall',
+          bg: 'linear-gradient(160deg, #bfdbfe 0%, #eff6ff 50%, #e0e7ff 100%)',
+          header: 'linear-gradient(135deg, #172554 0%, #1e40af 60%, #0284c7 100%)',
+          primary: '#1e40af', primaryDark: '#1e3a8a', primaryLight: '#dbeafe',
+          orb1: 'rgba(37, 99, 235, 0.24)', orb2: 'rgba(147, 197, 253, 0.26)' },
+        { name: '冬至', season: '冬', emoji: '🏮', desc: '冬至團圓', particle: '🏮', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fee2e2 0%, #ffedd5 48%, #e0e7ff 100%)',
+          header: 'linear-gradient(135deg, #7f1d1d 0%, #b91c1c 60%, #d97706 100%)',
+          primary: '#b91c1c', primaryDark: '#991b1b', primaryLight: '#fee2e2',
+          orb1: 'rgba(239, 68, 68, 0.22)', orb2: 'rgba(245, 158, 11, 0.24)' }
+      ];
+
+      // 國定假日與放射科專屬紀念日主題庫
+      const HOLIDAY_THEMES = {
+        newyear: {
+          key: 'newyear', name: '元旦開國紀念日', emoji: '🎆', particle: '🎆', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fee2e2 0%, #fef3c7 50%, #dbeafe 100%)',
+          header: 'linear-gradient(135deg, #991b1b 0%, #dc2626 55%, #d97706 100%)',
+          primary: '#dc2626', primaryDark: '#b91c1c', primaryLight: '#fee2e2',
+          orb1: 'rgba(239, 68, 68, 0.26)', orb2: 'rgba(245, 158, 11, 0.26)'
+        },
+        cny: {
+          key: 'cny', name: '農曆春節連假', emoji: '🧧', particle: '🧧', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fecaca 0%, #fef3c7 52%, #fed7aa 100%)',
+          header: 'linear-gradient(135deg, #7f1d1d 0%, #dc2626 55%, #d97706 100%)',
+          primary: '#dc2626', primaryDark: '#991b1b', primaryLight: '#fee2e2',
+          orb1: 'rgba(220, 38, 38, 0.28)', orb2: 'rgba(245, 158, 11, 0.28)'
+        },
+        lantern: {
+          key: 'lantern', name: '元宵節', emoji: '🏮', particle: '🏮', mode: 'glow',
+          bg: 'linear-gradient(160deg, #ffedd5 0%, #fef3c7 50%, #fce7f3 100%)',
+          header: 'linear-gradient(135deg, #9a3412 0%, #ea580c 55%, #db2777 100%)',
+          primary: '#ea580c', primaryDark: '#c2410c', primaryLight: '#ffedd5',
+          orb1: 'rgba(249, 115, 22, 0.26)', orb2: 'rgba(244, 114, 182, 0.22)'
+        },
+        peace228: {
+          key: 'peace228', name: '和平紀念日 (228)', emoji: '🕊️', particle: '🕊️', mode: 'glow',
+          bg: 'linear-gradient(160deg, #e0f2fe 0%, #f8fafc 52%, #dcfce7 100%)',
+          header: 'linear-gradient(135deg, #0f172a 0%, #0369a1 60%, #0d9488 100%)',
+          primary: '#0369a1', primaryDark: '#075985', primaryLight: '#e0f2fe',
+          orb1: 'rgba(56, 189, 248, 0.22)', orb2: 'rgba(52, 211, 153, 0.2)'
+        },
+        children_tomb: {
+          key: 'children_tomb', name: '兒童節／清明連假', emoji: '🎈', particle: '🍃', mode: 'fall',
+          bg: 'linear-gradient(160deg, #d1fae5 0%, #fef9c3 50%, #e0f2fe 100%)',
+          header: 'linear-gradient(135deg, #065f46 0%, #059669 60%, #0284c7 100%)',
+          primary: '#059669', primaryDark: '#047857', primaryLight: '#d1fae5',
+          orb1: 'rgba(16, 185, 129, 0.24)', orb2: 'rgba(250, 204, 21, 0.22)'
+        },
+        labor: {
+          key: 'labor', name: '五一勞動節', emoji: '🛠️', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #dbeafe 0%, #e0f2fe 50%, #fef3c7 100%)',
+          header: 'linear-gradient(135deg, #1e3a8a 0%, #0284c7 60%, #d97706 100%)',
+          primary: '#0284c7', primaryDark: '#0369a1', primaryLight: '#dbeafe',
+          orb1: 'rgba(37, 99, 235, 0.22)', orb2: 'rgba(245, 158, 11, 0.2)'
+        },
+        dragonboat: {
+          key: 'dragonboat', name: '端午節連假', emoji: '🐉', particle: '🎋', mode: 'fall',
+          bg: 'linear-gradient(160deg, #ccfbf1 0%, #d1fae5 50%, #fef3c7 100%)',
+          header: 'linear-gradient(135deg, #134e4a 0%, #0f766e 60%, #059669 100%)',
+          primary: '#0f766e', primaryDark: '#115e59', primaryLight: '#ccfbf1',
+          orb1: 'rgba(20, 184, 166, 0.26)', orb2: 'rgba(234, 179, 8, 0.22)'
+        },
+        midautumn: {
+          key: 'midautumn', name: '中秋節連假', emoji: '🌕', particle: '🌕', mode: 'glow',
+          bg: 'linear-gradient(160deg, #e0e7ff 0%, #fef3c7 52%, #fde68a 100%)',
+          header: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #b45309 100%)',
+          primary: '#4338ca', primaryDark: '#3730a3', primaryLight: '#e0e7ff',
+          orb1: 'rgba(99, 102, 241, 0.24)', orb2: 'rgba(251, 191, 36, 0.28)'
+        },
+        teacher: {
+          key: 'teacher', name: '教師節', emoji: '📚', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #fef3c7 0%, #ffedd5 50%, #f1f5f9 100%)',
+          header: 'linear-gradient(135deg, #78350f 0%, #b45309 60%, #0369a1 100%)',
+          primary: '#b45309', primaryDark: '#92400e', primaryLight: '#fef3c7',
+          orb1: 'rgba(217, 119, 6, 0.24)', orb2: 'rgba(56, 189, 248, 0.18)'
+        },
+        national1010: {
+          key: 'national1010', name: '雙十國慶日', emoji: '🎉', particle: '🎊', mode: 'fall',
+          bg: 'linear-gradient(160deg, #fee2e2 0%, #eff6ff 50%, #dbeafe 100%)',
+          header: 'linear-gradient(135deg, #991b1b 0%, #dc2626 48%, #1d4ed8 100%)',
+          primary: '#dc2626', primaryDark: '#991b1b', primaryLight: '#fee2e2',
+          orb1: 'rgba(239, 68, 68, 0.26)', orb2: 'rgba(37, 99, 235, 0.26)'
+        },
+        radiology_day: {
+          key: 'radiology_day', name: '11/08 國際放射師節', emoji: '☢️', particle: '✨', mode: 'glow',
+          bg: 'linear-gradient(160deg, #cffafe 0%, #dbeafe 50%, #e0e7ff 100%)',
+          header: 'linear-gradient(135deg, #090d16 0%, #0369a1 55%, #06b6d4 100%)',
+          primary: '#0284c7', primaryDark: '#0369a1', primaryLight: '#cffafe',
+          orb1: 'rgba(6, 182, 212, 0.28)', orb2: 'rgba(59, 130, 246, 0.26)'
+        },
+        christmas: {
+          key: 'christmas', name: '行憲紀念日／聖誕節', emoji: '🎄', particle: '❄️', mode: 'fall',
+          bg: 'linear-gradient(160deg, #dcfce7 0%, #fee2e2 52%, #fef9c3 100%)',
+          header: 'linear-gradient(135deg, #14532d 0%, #15803d 52%, #b91c1c 100%)',
+          primary: '#15803d', primaryDark: '#166534', primaryLight: '#dcfce7',
+          orb1: 'rgba(22, 163, 74, 0.24)', orb2: 'rgba(220, 38, 38, 0.22)'
+        }
+      };
+
+      // 農曆節日陽曆對照表 (2024–2030)
+      const LUNAR_HOLIDAY_RANGES = [
+        // 2024
+        { start: '2024-02-08', end: '2024-02-14', key: 'cny' },
+        { start: '2024-02-24', end: '2024-02-24', key: 'lantern' },
+        { start: '2024-06-08', end: '2024-06-10', key: 'dragonboat' },
+        { start: '2024-09-17', end: '2024-09-17', key: 'midautumn' },
+        // 2025
+        { start: '2025-01-25', end: '2025-02-02', key: 'cny' },
+        { start: '2025-02-12', end: '2025-02-12', key: 'lantern' },
+        { start: '2025-05-30', end: '2025-06-01', key: 'dragonboat' },
+        { start: '2025-10-04', end: '2025-10-06', key: 'midautumn' },
+        // 2026
+        { start: '2026-02-14', end: '2026-02-22', key: 'cny' },
+        { start: '2026-03-03', end: '2026-03-03', key: 'lantern' },
+        { start: '2026-06-19', end: '2026-06-21', key: 'dragonboat' },
+        { start: '2026-09-25', end: '2026-09-28', key: 'midautumn' },
+        // 2027
+        { start: '2027-02-05', end: '2027-02-10', key: 'cny' },
+        { start: '2027-02-20', end: '2027-02-20', key: 'lantern' },
+        { start: '2027-06-09', end: '2027-06-09', key: 'dragonboat' },
+        { start: '2027-09-15', end: '2027-09-15', key: 'midautumn' },
+        // 2028
+        { start: '2028-01-25', end: '2028-01-31', key: 'cny' },
+        { start: '2028-02-09', end: '2028-02-09', key: 'lantern' },
+        { start: '2028-05-28', end: '2028-05-28', key: 'dragonboat' },
+        { start: '2028-10-03', end: '2028-10-03', key: 'midautumn' }
+      ];
+
+      // 計算指定西元年的 24 節氣日期 (天文壽星公式近似)
+      function getSolarTermsForYear(year) {
+        const y = year % 100;
+        const is21st = year >= 2000;
+        const c20 = [6.11, 20.84, 4.6295, 19.4599, 6.3826, 21.4155, 5.59, 20.888, 6.318, 21.86, 6.5, 22.2, 7.928, 23.65, 8.35, 23.95, 8.44, 23.822, 9.098, 24.218, 8.218, 23.08, 7.9, 22.6];
+        const c21 = [5.4055, 20.12, 3.87, 18.73, 5.63, 20.646, 4.81, 20.1, 5.52, 21.04, 5.678, 21.37, 7.108, 22.83, 7.5, 23.13, 7.646, 23.042, 8.318, 23.438, 7.438, 22.36, 7.18, 21.94];
+        const C = is21st ? c21 : c20;
+        const leap = Math.floor((y - 1) / 4);
+
+        return SOLAR_TERMS_24.map((term, idx) => {
+          const month = Math.floor(idx / 2) + 1;
+          let day = Math.floor(y * 0.2422 + C[idx]) - leap;
+          if (year === 2026 && idx === 3) day -= 1; // 雨水微調
+          const mm = String(month).padStart(2, '0');
+          const dd = String(Math.max(1, day)).padStart(2, '0');
+          return {
+            dateStr: `${year}-${mm}-${dd}`,
+            term
+          };
+        });
+      }
+
+      // 偵測指定日期的國定假日
+      function detectHoliday(isoDateStr) {
+        for (let i = 0; i < LUNAR_HOLIDAY_RANGES.length; i++) {
+          const r = LUNAR_HOLIDAY_RANGES[i];
+          if (isoDateStr >= r.start && isoDateStr <= r.end) {
+            return HOLIDAY_THEMES[r.key];
+          }
+        }
+        const md = isoDateStr.slice(5);
+        if (md === '01-01') return HOLIDAY_THEMES.newyear;
+        if (md === '02-28') return HOLIDAY_THEMES.peace228;
+        if (md === '04-04' || md === '04-05') return HOLIDAY_THEMES.children_tomb;
+        if (md === '05-01') return HOLIDAY_THEMES.labor;
+        if (md === '09-28') return HOLIDAY_THEMES.teacher;
+        if (md === '10-10') return HOLIDAY_THEMES.national1010;
+        if (md === '11-08') return HOLIDAY_THEMES.radiology_day;
+        if (md === '12-25') return HOLIDAY_THEMES.christmas;
+        return null;
+      }
+
+      // 偵測指定日期所在的 24 節氣與季節
+      function detectSolarTermInfo(isoDateStr) {
+        const year = Number(isoDateStr.slice(0, 4)) || new Date().getFullYear();
+        const list = [
+          ...getSolarTermsForYear(year - 1),
+          ...getSolarTermsForYear(year),
+          ...getSolarTermsForYear(year + 1)
+        ];
+        let current = list[0];
+        let next = list[1];
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].dateStr <= isoDateStr) {
+            current = list[i];
+            next = list[i + 1] || list[i];
+          } else {
+            break;
+          }
+        }
+        const isExact = current.dateStr === isoDateStr;
+        const d1 = new Date(isoDateStr + 'T00:00:00');
+        const d2 = new Date(next.dateStr + 'T00:00:00');
+        const daysToNext = Math.max(1, Math.round((d2 - d1) / 86400000));
+        return {
+          term: current.term,
+          isExact,
+          nextTermName: next.term.name,
+          daysToNext
+        };
+      }
+
+      let lastParticleSignature = '';
+
+      function applyDateAtmosphere(isoDateStr) {
+        const solarInfo = detectSolarTermInfo(isoDateStr);
+        const holiday = detectHoliday(isoDateStr);
+
+        let activeTheme = holiday || solarInfo.term;
+        let isOverride = false;
+
+        if (state.themeOverride) {
+          if (HOLIDAY_THEMES[state.themeOverride]) {
+            activeTheme = HOLIDAY_THEMES[state.themeOverride];
+            isOverride = true;
+          } else {
+            const foundSolar = SOLAR_TERMS_24.find(t => t.name === state.themeOverride);
+            if (foundSolar) {
+              activeTheme = foundSolar;
+              isOverride = true;
+            }
+          }
+        }
+
+        // 套用全頁 CSS 變數
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--page-bg', activeTheme.bg);
+        rootStyle.setProperty('--header-grad', activeTheme.header);
+        rootStyle.setProperty('--primary', activeTheme.primary);
+        rootStyle.setProperty('--primary-dark', activeTheme.primaryDark);
+        rootStyle.setProperty('--primary-light', activeTheme.primaryLight);
+        rootStyle.setProperty('--orb-1', activeTheme.orb1);
+        rootStyle.setProperty('--orb-2', activeTheme.orb2);
+
+        // 渲染節氣／季節／假日徽章列
+        const badgeBox = document.getElementById('atmoBadges');
+        badgeBox.innerHTML = '';
+
+        const seasonIconMap = { '春': '🌸 春季', '夏': '☀️ 夏季', '秋': '🍁 秋季', '冬': '❄️ 冬季' };
+        badgeBox.appendChild(h('span', {
+          className: 'atmo-pill',
+          text: seasonIconMap[solarInfo.term.season] || '🌿 四季'
+        }));
+
+        const solarText = solarInfo.isExact
+          ? `${solarInfo.term.emoji} 今日節氣：${solarInfo.term.name}`
+          : `${solarInfo.term.emoji} ${solarInfo.term.name}（距${solarInfo.nextTermName}${solarInfo.daysToNext}天）`;
+        badgeBox.appendChild(h('span', {
+          className: 'atmo-pill solar-pill',
+          text: solarText
+        }));
+
+        if (holiday) {
+          badgeBox.appendChild(h('span', {
+            className: 'atmo-pill holiday-pill',
+            text: `${holiday.emoji} ${holiday.name}`
+          }));
+        }
+
+        if (isOverride) {
+          badgeBox.appendChild(h('span', {
+            className: 'atmo-pill holiday-pill',
+            text: `🎨 預覽：${activeTheme.name}`
+          }));
+        }
+
+        // 更新飄浮粒子（僅在圖案變更時重建，避免輸入時閃動）
+        const sig = `${activeTheme.particle}_${activeTheme.mode}`;
+        if (sig !== lastParticleSignature) {
+          lastParticleSignature = sig;
+          const pContainer = document.getElementById('ambientParticles');
+          pContainer.innerHTML = '';
+          const count = 9;
+          for (let i = 0; i < count; i++) {
+            const leftPct = Math.round((i * 11 + 4) % 94);
+            const sizePx = 15 + (i % 4) * 4;
+            const p = h('span', {
+              className: `particle-item ${activeTheme.mode === 'fall' ? 'particle-fall' : 'particle-glow'}`,
+              text: activeTheme.particle,
+              style: activeTheme.mode === 'fall'
+                ? `left:${leftPct}%;top:-8%;font-size:${sizePx}px;animation-duration:${14 + (i % 5) * 3}s;animation-delay:-${i * 2.1}s;`
+                : `left:${leftPct}%;top:${12 + ((i * 17) % 72)}%;font-size:${sizePx}px;animation-duration:${4 + (i % 3) * 1.4}s;animation-delay:-${i * 0.7}s;`
+            });
+            pContainer.appendChild(p);
+          }
+        }
+      }
+
+      /* =========================================
+         預設資料結構
+         ========================================= */
+      function makeDefaultNanping(savedCap) {
+        return {
+          date: getOffsetDateStr(0),
+          checks: {
+            c1: { ok: true, chips: [], note: '' },
+            c2: { ok: true, chips: [], note: '' },
+            c3: { ok: true, chips: [], note: '' },
+            c4: { ok: true, chips: [], note: '' },
+            c5: { ok: true, chips: [], note: '' },
+            c7: { ok: true, chips: [], note: '' }
+          },
+          smileChair: 17,
+          leatherChair: 5,
+          ivPole: 2,
+          capacity: savedCap || '53164',
+          ctState: 'Maxima-CT已關機',
+          wardBed: '',
+          wardExam: '',
+          wardText: '',
+          wardEditIndex: -1,
+          wardList: [],
+          extraChips: [],
+          extraNote: ''
+        };
+      }
+
+      function makeDefaultYanping(t1, t2) {
+        return {
+          date: getOffsetDateStr(0),
+          c1: { ok: true, chips: [], note: '' },
+          c2: { ok: true, chips: [], note: '' },
+          ppeUsed: false,
+          gownCount: 8,
+          mriHasMissed: false,
+          mriMissedCount: 1,
+          mriMissedStatus: '未到檢',
+          mriMissedReasons: [],
+          mriMissedCustom: '',
+          nhiCount: 24,
+          vipCount: 3,
+          refCount: 0,
+          c5: { ok: true, chips: [], note: '' },
+          firstIceTemp: typeof t1 === 'number' ? t1 : 11.5,
+          firstIceStatus: '正常',
+          secondIceTemp: typeof t2 === 'number' ? t2 : 10.8,
+          secondIceStatus: '正常',
+          extraChips: [],
+          extraNote: ''
+        };
+      }
+
+      function makeDefaultNight(savedCap) {
+        return {
+          date: getOffsetDateStr(-1),
+          checks: {
+            n1: { ok: true, chips: [], note: '' },
+            n2: { ok: true, chips: [], note: '' },
+            n3: { ok: true, chips: [], note: '' },
+            n4: { ok: true, chips: [], note: '' },
+            n5: { ok: true, chips: [], note: '' },
+            n6: { ok: true, chips: [], note: '' }
+          },
+          capacity128: savedCap || '53164',
+          ct128Note: '',
+          extraChips: [],
+          extraNote: ''
+        };
+      }
+
+      let state = {
+        shift: detectInitialShift(),
+        themeOverride: '',
+        nanping: makeDefaultNanping('53164'),
+        yanping: makeDefaultYanping(11.5, 10.8),
+        night: makeDefaultNight('53164')
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STATE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed.themeOverride) state.themeOverride = parsed.themeOverride;
+          if (parsed.nanping) state.nanping = Object.assign(makeDefaultNanping(), parsed.nanping);
+          if (parsed.yanping) state.yanping = Object.assign(makeDefaultYanping(), parsed.yanping);
+          if (parsed.night) state.night = Object.assign(makeDefaultNight(), parsed.night);
+          state.shift = detectInitialShift();
+          if (state.shift === 'night') {
+            state.night.date = getOffsetDateStr(-1);
+          }
+        } catch (e) {
+          // 忽略本地儲存錯誤
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // 忽略本地儲存錯誤
+        }
+      }
+
+      function saveHistoryRecord(text) {
+        if (!text) return;
+        try {
+          const raw = localStorage.getItem(HIST_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          if (list.length > 0 && list[0].text === text) return;
+          const now = new Date();
+          const stamp = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          list.unshift({
+            id: Date.now(),
+            shift: state.shift,
+            time: stamp,
+            text: text
+          });
+          localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 10)));
+        } catch (e) {
+          // 忽略本地儲存錯誤
+        }
+      }
+
+      /* =========================================
+         純文字交班產生器
+         ========================================= */
+      function formatCheckLine(normalText, item) {
+        if (item.ok) return normalText;
+        const arr = [];
+        if (item.chips && item.chips.length > 0) arr.push(item.chips.join('，'));
+        if (item.note && item.note.trim()) arr.push(item.note.trim());
+        return arr.length > 0 ? arr.join('，') : `${normalText}（異常）`;
+      }
+
+      function buildWardCombinedString(d) {
+        return [d.wardBed, d.wardExam, d.wardText]
+          .map(s => (s || '').trim())
+          .filter(Boolean)
+          .join(' ');
+      }
+
+      function buildHandoverText() {
+        if (state.shift === 'nanping') {
+          const d = state.nanping;
+          const roc = toROCDate(d.date);
+          const lines = [
+            `1. ${formatCheckLine('CT室流量表都在', d.checks.c1)}`,
+            `2. ${formatCheckLine('急救車功能正常', d.checks.c2)}`,
+            `3. ${formatCheckLine('Portable Detector外觀成像正常', d.checks.c3)}`,
+            `4. ${formatCheckLine('Maxima-CT GANTRY and TABLE無顯影劑沾染', d.checks.c4)}`,
+            `5. ${formatCheckLine('平板置放在鐵櫃', d.checks.c5)}`,
+            `6. 微笑椅${d.smileChair}張、牛皮椅${d.leatherChair}張、點滴架${d.ivPole}支`,
+            `7. ${formatCheckLine('已告知門診與病房，檢查與排程聯絡總院', d.checks.c7)}`,
+            `8. Maxima-CT 512容量 ${(d.capacity || '').trim()}`,
+            `9. ${d.ctState}`
+          ];
+          d.wardList.forEach((item) => {
+            lines.push(`${lines.length + 1}. ${item}`);
+          });
+          const npExtras = [];
+          if (d.extraChips && d.extraChips.length > 0) npExtras.push(d.extraChips.join('，'));
+          if (d.extraNote && d.extraNote.trim()) npExtras.push(d.extraNote.trim());
+          if (npExtras.length > 0) {
+            lines.push(`${lines.length + 1}. ${npExtras.join('，')}`);
+          }
+          return `${roc} 南平交班\n\n${lines.join('\n')}\n\n以上交班`;
+        }
+
+        if (state.shift === 'yanping') {
+          const d = state.yanping;
+          const roc = toROCDate(d.date);
+          const ppeStr = d.ppeUsed ? '今天有使用防疫物資' : '今天無使用防疫物資';
+
+          let mriStatusStr = 'MRI排程皆到檢';
+          if (d.mriHasMissed) {
+            const cnt = Math.max(1, Number(d.mriMissedCount) || 1);
+            const stWord = d.mriMissedStatus || '未到檢';
+            const reasonList = [...(d.mriMissedReasons || [])];
+            if (d.mriMissedCustom && d.mriMissedCustom.trim()) {
+              reasonList.push(d.mriMissedCustom.trim());
+            }
+            if (reasonList.length > 0) {
+              mriStatusStr = `MRI排程${cnt}位${stWord}（${reasonList.join('、')}）`;
+            } else {
+              mriStatusStr = `MRI排程${cnt}位${stWord}`;
+            }
+          }
+
+          const countParts = [`健保${d.nhiCount}`, `高檢${d.vipCount}`];
+          if (d.refCount > 0) countParts.push(`轉檢${d.refCount}`);
+          const line4 = `${mriStatusStr}。${countParts.join('，')}`;
+
+          const firstStatusSuffix = d.firstIceStatus && d.firstIceStatus !== '正常' ? `（${d.firstIceStatus}）` : '';
+          const secondStatusSuffix = d.secondIceStatus && d.secondIceStatus !== '正常' ? `（${d.secondIceStatus}）` : '';
+
+          const lines = [
+            `1. ${formatCheckLine('儀器使用正常，O2流量表都在', d.c1)}`,
+            `2. ${formatCheckLine('急救車功能正常/物品符合', d.c2)}`,
+            `3. ${ppeStr}，美德奈防護衣${d.gownCount}件`,
+            `4. ${line4}`,
+            `5. ${formatCheckLine('抽屜裡有平板2、保殼2、筆筒有觸控筆2', d.c5)}`,
+            `6. 第一MRI冰水 溫度${Number(d.firstIceTemp).toFixed(1)}度${firstStatusSuffix}`,
+            `7. 第二MRI冰水 溫度${Number(d.secondIceTemp).toFixed(1)}度${secondStatusSuffix}`
+          ];
+
+          const extras = [];
+          if (d.extraChips.length > 0) extras.push(d.extraChips.join('，'));
+          if (d.extraNote && d.extraNote.trim()) extras.push(d.extraNote.trim());
+          if (extras.length > 0) {
+            lines.push(`8. ${extras.join('，')}`);
+          }
+
+          return `${roc} 延平交班\n${lines.join('\n')}\n\n以上交班`;
+        }
+
+        // 大夜交班
+        const d = state.night;
+        const roc = toROCDate(d.date);
+        const capVal = (d.capacity128 || '').trim();
+        const capLine = d.ct128Note
+          ? `7. 128CT容量剩 ${capVal}（${d.ct128Note}）`
+          : `7. 128CT容量剩 ${capVal}`;
+
+        const lines = [
+          `1. ${formatCheckLine('儀器使用正常/流量表ok', d.checks.n1)}`,
+          `2. ${formatCheckLine('急救車功能正常', d.checks.n2)}`,
+          `3. ${formatCheckLine('公務手機、平板、翻譯機（保護套、觸控筆）已與白班交班', d.checks.n3)}`,
+          `4. ${formatCheckLine('昨日CT已上傳NAS_128', d.checks.n4)}`,
+          `5. ${formatCheckLine('總院電腦防毒軟體皆為藍色', d.checks.n5)}`,
+          `6. ${formatCheckLine('昨日異常簡訊皆已回覆', d.checks.n6)}`,
+          capLine
+        ];
+
+        const extras = [];
+        if (d.extraChips.length > 0) extras.push(d.extraChips.join('，'));
+        if (d.extraNote && d.extraNote.trim()) extras.push(d.extraNote.trim());
+        if (extras.length > 0) {
+          lines.push(`8. ${extras.join('，')}`);
+        }
+
+        return `${roc} 大夜交班\n${lines.join('\n')}\n\n以上交班`;
+      }
+
+      /* =========================================
+         DOM 輔助建構 (全事件委派)
+         ========================================= */
+      function h(tag, props, children) {
+        const el = document.createElement(tag);
+        if (props) {
+          Object.keys(props).forEach(k => {
+            if (k === 'className') el.className = props[k];
+            else if (k === 'text') el.textContent = props[k];
+            else if (k === 'value') el.value = props[k];
+            else if (k === 'style') el.setAttribute('style', props[k]);
+            else el.setAttribute(k, props[k]);
+          });
+        }
+        if (children) {
+          (Array.isArray(children) ? children : [children]).forEach(c => {
+            if (c === null || c === undefined) return;
+            el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+          });
+        }
+        return el;
+      }
+
+      function buildCheckCard(scope, key, label, item, chips, showSureBadge) {
+        const card = h('div', {
+          className: `check-card ${item.ok ? '' : 'abnormal'} ${showSureBadge ? 'sms-alert-card' : ''}`
+        });
+
+        const rightNodes = [];
+        if (showSureBadge) {
+          rightNodes.push(h('span', { className: 'badge-sure', text: '⚠️ 要確喔' }));
+        }
+        rightNodes.push(h('span', { className: 'badge-status', text: item.ok ? '✅ 正常' : '⚠️ 異常補充' }));
+
+        const trigger = h('button', {
+          type: 'button',
+          className: 'check-trigger',
+          'data-action': 'toggle-check',
+          'data-scope': scope,
+          'data-key': key
+        }, [
+          h('span', { className: 'check-title', text: label }),
+          h('div', { style: 'display:flex;align-items:center;gap:6px;flex-shrink:0;' }, rightNodes)
+        ]);
+        card.appendChild(trigger);
+
+        if (!item.ok) {
+          const panel = h('div', { className: 'check-panel' });
+          if (chips && chips.length > 0) {
+            const chipWrap = h('div', { className: 'chips' });
+            chips.forEach(c => {
+              const active = item.chips && item.chips.includes(c);
+              chipWrap.appendChild(h('button', {
+                type: 'button',
+                className: `chip ${active ? 'warn-active' : ''}`,
+                'data-action': 'toggle-check-chip',
+                'data-scope': scope,
+                'data-key': key,
+                'data-val': c,
+                text: c
+              }));
+            });
+            panel.appendChild(chipWrap);
+          }
+          panel.appendChild(h('input', {
+            type: 'text',
+            className: 'input',
+            placeholder: '補充異常說明（選填）...',
+            value: item.note || '',
+            'data-input': 'check-note',
+            'data-scope': scope,
+            'data-key': key
+          }));
+          card.appendChild(panel);
+        }
+        return card;
+      }
+
+      /* =========================================
+         一、南平交班 UI
+         ========================================= */
+      function renderNanping(root) {
+        const d = state.nanping;
+        root.appendChild(h('div', { className: 'sec-title', text: '✅ 常規檢核（點擊切換正常／異常）' }));
+
+        root.appendChild(buildCheckCard('nanping', 'c1', '1. CT室流量表都在', d.checks.c1, ['O2流量表拿去校正尚未取回', '流量表短少']));
+        root.appendChild(buildCheckCard('nanping', 'c2', '2. 急救車功能正常', d.checks.c2, ['急救藥盒更新請護理師上扣', '已換上新鎖扣']));
+        root.appendChild(buildCheckCard('nanping', 'c3', '3. Portable Detector外觀成像正常', d.checks.c3, ['無法連動，已叫修', '電池蓄電不佳，已請修']));
+        root.appendChild(buildCheckCard('nanping', 'c4', '4. Maxima-CT GANTRY and TABLE無顯影劑沾染', d.checks.c4, ['已清潔擦拭乾淨', '假影已修復']));
+        root.appendChild(buildCheckCard('nanping', 'c5', '5. 平板置放在鐵櫃', d.checks.c5, ['平板送資訊更新設定']));
+
+        // 第 6 點：椅子與點滴架數量調整器
+        root.appendChild(h('div', { className: 'sec-title', text: '🪑 第 6 點：椅子與點滴架清點' }));
+        const chairCard = h('div', { className: 'card' });
+        const makeFurnitureRow = (label, field, minVal) => {
+          return h('div', { className: 'stepper' }, [
+            h('span', { className: 'stepper-name', text: label }),
+            h('div', { className: 'stepper-btns' }, [
+              h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-val', 'data-shift': 'nanping', 'data-field': field, 'data-delta': '-1', 'data-min': String(minVal), text: '−' }),
+              h('span', { className: 'step-val', text: String(d[field]) }),
+              h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-val', 'data-shift': 'nanping', 'data-field': field, 'data-delta': '1', 'data-min': String(minVal), text: '+' })
+            ])
+          ]);
+        };
+        chairCard.appendChild(makeFurnitureRow('微笑椅（預設17張）', 'smileChair', 0));
+        chairCard.appendChild(makeFurnitureRow('牛皮椅（預設5張）', 'leatherChair', 0));
+        chairCard.appendChild(makeFurnitureRow('點滴架（預設2支）', 'ivPole', 0));
+        root.appendChild(chairCard);
+
+        // 第 7 點
+        root.appendChild(buildCheckCard('nanping', 'c7', '7. 已告知門診與病房，檢查與排程聯絡總院', d.checks.c7, ['南平下午門診休診，下午彈調']));
+
+        // 第 8 & 9 點：Maxima-CT 512容量 & 關機狀態
+        root.appendChild(h('div', { className: 'sec-title', text: '💾 第 8 點：Maxima-CT 512容量 & 關機狀態' }));
+        const capCard = h('div', { className: 'card' });
+        capCard.appendChild(h('div', { className: 'row', style: 'margin-bottom:10px;' }, [
+          h('input', {
+            type: 'text',
+            inputmode: 'numeric',
+            className: 'input',
+            style: 'text-align:center;font-size:1.3rem;font-weight:900;letter-spacing:0.03em;',
+            placeholder: '53164',
+            value: d.capacity,
+            'data-input': 'nanping-cap'
+          }),
+          h('button', {
+            type: 'button',
+            className: 'btn gray',
+            style: 'min-width:68px;',
+            'data-action': 'clear-cap',
+            'data-shift': 'nanping',
+            text: '清除'
+          })
+        ]));
+
+        capCard.appendChild(h('div', { className: 'step-grid-4' }, [
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'nanping', 'data-delta': '-1000', text: '-1000' }),
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'nanping', 'data-delta': '-100', text: '-100' }),
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'nanping', 'data-delta': '100', text: '+100' }),
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'nanping', 'data-delta': '1000', text: '+1000' })
+        ]));
+
+        const ctStates = ['Maxima-CT已關機', 'Maxima-CT尚未關機（傳NAS中）', '已交班小夜關機'];
+        const stateChips = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+        ctStates.forEach(st => {
+          stateChips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${d.ctState === st ? 'active' : ''}`,
+            'data-action': 'set-ct-state',
+            'data-val': st,
+            text: st
+          }));
+        });
+        capCard.appendChild(stateChips);
+        root.appendChild(capCard);
+
+        // 第 9 點：南平病房識別欄位 & 處置交班（選填，可新增多筆）
+        root.appendChild(h('div', { className: 'sec-title', text: '🛏️ 第 9 點：南平病房識別欄位 & 處置交班（選填）' }));
+        const wardCard = h('div', { className: 'card' });
+
+        // A. 南平病房識別欄位（病房 / 床號專區）
+        const blockA = h('div', { className: 'sub-panel', style: 'margin-top:0;' });
+        blockA.appendChild(h('div', { className: 'sub-panel-header' }, [
+          h('span', { text: 'A. 南平病房識別欄位（病房／床號專區）' }),
+          h('button', {
+            type: 'button',
+            className: 'btn gray',
+            style: 'min-height:30px;padding:2px 10px;font-size:0.78rem;',
+            'data-action': 'ward-bed-clear',
+            text: '清除床號'
+          })
+        ]));
+
+        const wardPrefixes = ['85', '86', '87', '88', 'MI-', 'ER', '門診'];
+        const prefRow = h('div', { className: 'chips' });
+        wardPrefixes.forEach(p => {
+          prefRow.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${(d.wardBed || '').startsWith(p) ? 'active' : ''}`,
+            'data-action': 'ward-bed-prefix',
+            'data-val': p,
+            text: p
+          }));
+        });
+        blockA.appendChild(prefRow);
+
+        blockA.appendChild(h('input', {
+          type: 'text',
+          className: 'input',
+          id: 'wardBedInput',
+          style: 'margin-bottom:8px;font-weight:800;',
+          placeholder: '點上方病房快選或輸入床號（如：8729-3、MI-12）',
+          value: d.wardBed || '',
+          'data-input': 'ward-bed'
+        }));
+
+        const bedTails = ['-1', '-2', '-3', '-4', '-5', '-6'];
+        const tailRow = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+        bedTails.forEach(t => {
+          tailRow.appendChild(h('button', {
+            type: 'button',
+            className: 'chip',
+            'data-action': 'ward-bed-tail',
+            'data-val': t,
+            text: t
+          }));
+        });
+        blockA.appendChild(tailRow);
+        wardCard.appendChild(blockA);
+
+        // B. 檢查項目快選
+        const blockB = h('div', { className: 'sub-panel' });
+        blockB.appendChild(h('div', { className: 'sub-panel-header' }, [
+          h('span', { text: 'B. 檢查項目快選' })
+        ]));
+        const examChips = ['CT', 'X-ray', 'Brain+C', 'Abd+C', 'Chest+C', 'F/U X光', 'PET/CT'];
+        const examRow = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+        examChips.forEach(ex => {
+          examRow.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${d.wardExam === ex ? 'teal-active' : ''}`,
+            'data-action': 'ward-exam-toggle',
+            'data-val': ex,
+            text: ex
+          }));
+        });
+        blockB.appendChild(examRow);
+        wardCard.appendChild(blockB);
+
+        // C. 病房處置可編輯欄位
+        const blockC = h('div', { className: 'sub-panel' });
+        blockC.appendChild(h('div', { className: 'sub-panel-header' }, [
+          h('span', { text: 'C. 病房處置可編輯欄位' })
+        ]));
+        const phrases = [
+          '明天早上做',
+          '明天下午做',
+          '明早照',
+          '同意書未簽，明天做',
+          '同意書已簽',
+          '已聯絡通知總院',
+          '洗腎後照',
+          '洗腎前做',
+          '中午後NPO等通知',
+          '已轉知小夜',
+          '已與主護交班'
+        ];
+        const phraseRow = h('div', { className: 'chips' });
+        phrases.forEach(ph => {
+          phraseRow.appendChild(h('button', {
+            type: 'button',
+            className: 'chip',
+            'data-action': 'ward-append-phrase',
+            'data-val': ph,
+            text: `＋ ${ph}`
+          }));
+        });
+        blockC.appendChild(phraseRow);
+
+        blockC.appendChild(h('div', { className: 'row' }, [
+          h('input', {
+            type: 'text',
+            className: 'input',
+            id: 'wardEditableInput',
+            placeholder: '點快選帶入或自由編輯處置說明...',
+            value: d.wardText,
+            'data-input': 'ward-text'
+          }),
+          h('button', {
+            type: 'button',
+            className: 'btn gray',
+            'data-action': 'ward-clear',
+            text: '全清'
+          })
+        ]));
+        wardCard.appendChild(blockC);
+
+        // D. 即時組合預覽與加入按鈕
+        const comboStr = buildWardCombinedString(d);
+        wardCard.appendChild(h('div', { className: 'ward-combo-preview' }, [
+          h('span', {
+            id: 'wardComboText',
+            text: comboStr ? `📌 即時組合：${comboStr}` : '📌 即時組合：（請選擇病房床號或處置內容）'
+          })
+        ]));
+
+        wardCard.appendChild(h('button', {
+          type: 'button',
+          className: 'btn',
+          style: 'width:100%;font-size:0.98rem;',
+          'data-action': 'ward-add',
+          text: d.wardEditIndex >= 0 ? '💾 儲存修改項目' : '＋ 加入病房交班清單'
+        }));
+
+        if (d.wardList.length > 0) {
+          const listWrap = h('div', { className: 'item-list' });
+          d.wardList.forEach((txt, idx) => {
+            listWrap.appendChild(h('div', { className: 'item-row' }, [
+              h('span', { text: `${10 + idx}. ${txt}` }),
+              h('div', { className: 'item-actions' }, [
+                h('button', { type: 'button', className: 'btn gray', style: 'min-height:36px;padding:4px 10px;font-size:0.84rem;', 'data-action': 'ward-edit', 'data-idx': String(idx), text: '編輯' }),
+                h('button', { type: 'button', className: 'btn red', style: 'min-height:36px;padding:4px 10px;font-size:0.84rem;', 'data-action': 'ward-del', 'data-idx': String(idx), text: '刪除' })
+              ])
+            ]));
+          });
+          wardCard.appendChild(listWrap);
+        }
+
+        root.appendChild(wardCard);
+
+        // 第 10 點（選填）：其他交班／設備維修／清潔備註
+        root.appendChild(h('div', { className: 'sec-title', text: '📝 第 10 點（選填）：其他交班／設備維修／清潔備註' }));
+        const extraCard = h('div', { className: 'card' });
+        const npExtraPresets = [
+          '膽道鏡室已巡查完畢無異狀',
+          'X-ray CT皆已完成',
+          '今晚21:00後南平2樓打蠟'
+        ];
+        const exChips = h('div', { className: 'chips' });
+        npExtraPresets.forEach(p => {
+          const active = (d.extraChips || []).includes(p);
+          exChips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${active ? 'teal-active' : ''}`,
+            'data-action': 'toggle-extra-chip',
+            'data-shift': 'nanping',
+            'data-val': p,
+            text: (active ? '✓ ' : '＋ ') + p
+          }));
+        });
+        extraCard.appendChild(exChips);
+        extraCard.appendChild(h('input', {
+          type: 'text',
+          className: 'input',
+          placeholder: '輸入自訂備註（選填，空值不輸出）...',
+          value: d.extraNote || '',
+          'data-input': 'extra-note',
+          'data-shift': 'nanping'
+        }));
+        root.appendChild(extraCard);
+      }
+
+      /* =========================================
+         二、延平交班 UI
+         ========================================= */
+      function renderYanping(root) {
+        const d = state.yanping;
+        root.appendChild(h('div', { className: 'sec-title', text: '🧲 第 1～2 點：儀器、O2流量表與急救車' }));
+        root.appendChild(buildCheckCard('yanping', 'c1', '1. 儀器使用正常，O2流量表都在', d.c1, ['第一MRI異常已報修', '第二MRI異常已報修', '512CT異常已報修', 'O2流量表短少']));
+        root.appendChild(buildCheckCard('yanping', 'c2', '2. 急救車功能正常/物品符合', d.c2, ['急救車已盤點補充']));
+
+        // 第 3 點：防疫物資與美德奈防護衣
+        root.appendChild(h('div', { className: 'sec-title', text: '🥼 第 3 點：防疫物資與美德奈防護衣' }));
+        const ppeCard = h('div', { className: 'card' });
+        ppeCard.appendChild(h('div', { className: 'radio-grid', style: 'margin-bottom:10px;' }, [
+          h('button', { type: 'button', className: `radio-btn ${!d.ppeUsed ? 'active' : ''}`, 'data-action': 'set-ppe', 'data-val': '0', text: '今天無使用防疫物資' }),
+          h('button', { type: 'button', className: `radio-btn ${d.ppeUsed ? 'active' : ''}`, 'data-action': 'set-ppe', 'data-val': '1', text: '今天有使用防疫物資' })
+        ]));
+
+        ppeCard.appendChild(h('div', { className: 'stepper' }, [
+          h('span', { className: 'stepper-name', text: '美德奈防護衣（預設8件）' }),
+          h('div', { className: 'stepper-btns' }, [
+            h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-val', 'data-shift': 'yanping', 'data-field': 'gownCount', 'data-delta': '-1', 'data-min': '0', text: '−' }),
+            h('span', { className: 'step-val', text: String(d.gownCount) }),
+            h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-val', 'data-shift': 'yanping', 'data-field': 'gownCount', 'data-delta': '1', 'data-min': '0', text: '+' })
+          ])
+        ]));
+
+        const gownChips = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+        [4, 5, 6, 7, 8, 10, 12, 15].forEach(n => {
+          gownChips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${d.gownCount === n ? 'active' : ''}`,
+            'data-action': 'set-num',
+            'data-shift': 'yanping',
+            'data-field': 'gownCount',
+            'data-val': String(n),
+            text: `${n}件`
+          }));
+        });
+        ppeCard.appendChild(gownChips);
+        root.appendChild(ppeCard);
+
+        // 第 4 點：MRI排程狀態與檢查人次
+        root.appendChild(h('div', { className: 'sec-title', text: '📊 第 4 點：MRI排程狀態與檢查人次' }));
+        const mriCard = h('div', { className: 'card' });
+
+        mriCard.appendChild(h('div', { className: 'radio-grid', style: 'margin-bottom:8px;' }, [
+          h('button', {
+            type: 'button',
+            className: `radio-btn ${!d.mriHasMissed ? 'active' : ''}`,
+            'data-action': 'set-mri-missed-mode',
+            'data-val': '0',
+            text: '✅ 全部到檢'
+          }),
+          h('button', {
+            type: 'button',
+            className: `radio-btn ${d.mriHasMissed ? 'warn-on' : ''}`,
+            'data-action': 'set-mri-missed-mode',
+            'data-val': '1',
+            text: '⚠️ 有未到檢 / 取消'
+          })
+        ]));
+
+        if (d.mriHasMissed) {
+          // [A] 獨立子區塊：未到檢／取消人數（數字可調）
+          const panelA = h('div', { className: 'sub-panel warn-panel' });
+          panelA.appendChild(h('div', { className: 'sub-panel-header' }, [
+            h('span', { text: '[A] 未到檢／取消人數（數字可調）' }),
+            h('span', { style: 'font-size:0.8rem;', text: `目前：${d.mriMissedCount}位${d.mriMissedStatus}` })
+          ]));
+
+          panelA.appendChild(h('div', { className: 'stepper', style: 'margin:4px 0 10px;' }, [
+            h('span', { className: 'stepper-name', text: '人數調整（位）' }),
+            h('div', { className: 'stepper-btns' }, [
+              h('button', { type: 'button', className: 'step-btn warn-step', 'data-action': 'step-val', 'data-shift': 'yanping', 'data-field': 'mriMissedCount', 'data-delta': '-1', 'data-min': '1', text: '−' }),
+              h('span', { className: 'step-val warn-val', text: `${d.mriMissedCount}位` }),
+              h('button', { type: 'button', className: 'step-btn warn-step', 'data-action': 'step-val', 'data-shift': 'yanping', 'data-field': 'mriMissedCount', 'data-delta': '1', 'data-min': '1', text: '+' })
+            ])
+          ]));
+
+          const numRow = h('div', { className: 'chips' });
+          [1, 2, 3, 4, 5].forEach(n => {
+            numRow.appendChild(h('button', {
+              type: 'button',
+              className: `chip ${d.mriMissedCount === n ? 'warn-active' : ''}`,
+              'data-action': 'set-num',
+              'data-shift': 'yanping',
+              'data-field': 'mriMissedCount',
+              'data-val': String(n),
+              text: `${n}位`
+            }));
+          });
+          panelA.appendChild(numRow);
+
+          const statusWords = ['未到檢', '臨時取消', '改時間', '退回'];
+          const stRow = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+          statusWords.forEach(sw => {
+            stRow.appendChild(h('button', {
+              type: 'button',
+              className: `chip ${d.mriMissedStatus === sw ? 'active' : ''}`,
+              'data-action': 'set-mri-missed-status',
+              'data-val': sw,
+              text: sw
+            }));
+          });
+          panelA.appendChild(stRow);
+          mriCard.appendChild(panelA);
+
+          // [B] 獨立子區塊：預設原因（獨立按鈕區，可複選且不影響人數）
+          const panelB = h('div', { className: 'sub-panel' });
+          panelB.appendChild(h('div', { className: 'sub-panel-header' }, [
+            h('span', { text: '[B] 預設原因（獨立按鈕區，可複選）' }),
+            h('button', {
+              type: 'button',
+              className: 'btn gray',
+              style: 'min-height:32px;padding:3px 10px;font-size:0.78rem;',
+              'data-action': 'clear-mri-reasons',
+              text: '清除原因'
+            })
+          ]));
+
+          const reasonPresets = [
+            '電話未接',
+            '幽閉恐懼',
+            '太痛躺不住',
+            '躁動無法配合',
+            '身體不適/嘔吐',
+            '體內有金屬異物/瓣膜',
+            '鎮靜無效',
+            '跑錯院區',
+            '住院開刀中',
+            '禁食不足',
+            '家屬改約'
+          ];
+          const reasonRow = h('div', { className: 'chips' });
+          reasonPresets.forEach(r => {
+            const active = (d.mriMissedReasons || []).includes(r);
+            reasonRow.appendChild(h('button', {
+              type: 'button',
+              className: `chip ${active ? 'warn-active' : ''}`,
+              'data-action': 'toggle-mri-reason',
+              'data-val': r,
+              text: (active ? '✓ ' : '') + r
+            }));
+          });
+          panelB.appendChild(reasonRow);
+
+          panelB.appendChild(h('input', {
+            type: 'text',
+            className: 'input',
+            placeholder: '自訂補充原因（選填）...',
+            value: d.mriMissedCustom || '',
+            'data-input': 'mri-missed-custom'
+          }));
+          mriCard.appendChild(panelB);
+        }
+
+        // 當日檢查人次：健保、高檢、轉檢
+        const makeCountRow = (label, field, presets) => {
+          const box = h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;' });
+          box.appendChild(h('div', { className: 'stepper', style: 'margin:0 0 6px;' }, [
+            h('span', { className: 'stepper-name', text: label }),
+            h('div', { className: 'stepper-btns' }, [
+              h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-val', 'data-shift': 'yanping', 'data-field': field, 'data-delta': '-1', 'data-min': '0', text: '−' }),
+              h('span', { className: 'step-val', text: String(d[field]) }),
+              h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-val', 'data-shift': 'yanping', 'data-field': field, 'data-delta': '1', 'data-min': '0', text: '+' })
+            ])
+          ]));
+          if (presets && presets.length > 0) {
+            const pRow = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+            presets.forEach(num => {
+              pRow.appendChild(h('button', {
+                type: 'button',
+                className: `chip ${d[field] === num ? 'active' : ''}`,
+                'data-action': 'set-num',
+                'data-shift': 'yanping',
+                'data-field': field,
+                'data-val': String(num),
+                text: `${num}`
+              }));
+            });
+            box.appendChild(pRow);
+          }
+          return box;
+        };
+
+        mriCard.appendChild(makeCountRow('健保人次', 'nhiCount', [15, 20, 24, 28, 32]));
+        mriCard.appendChild(makeCountRow('高檢人次', 'vipCount', [0, 2, 3, 4, 5]));
+        mriCard.appendChild(makeCountRow('轉檢人次（0則不輸出）', 'refCount', [0, 1, 2]));
+        root.appendChild(mriCard);
+
+        // 第 5 點：抽屜裡有平板2、保殼2、筆筒有觸控筆2
+        root.appendChild(h('div', { className: 'sec-title', text: '📱 第 5 點：抽屜物品檢核' }));
+        root.appendChild(buildCheckCard('yanping', 'c5', '5. 抽屜裡有平板2、保殼2、筆筒有觸控筆2', d.c5, ['平板1、保殼2、筆筒有觸控筆2', '平板送資訊更新設定']));
+
+        // 第 6 點：第一MRI冰水溫度
+        root.appendChild(h('div', { className: 'sec-title', text: '❄️ 第 6 點：第一MRI冰水溫度' }));
+        const ice1Card = h('div', { className: 'card' });
+        ice1Card.appendChild(h('div', { className: 'stepper' }, [
+          h('span', { className: 'stepper-name', text: '第一MRI冰水 溫度（預設11.5）' }),
+          h('div', { className: 'stepper-btns' }, [
+            h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-temp', 'data-field': 'firstIceTemp', 'data-delta': '-0.1', text: '−0.1' }),
+            h('span', { className: 'step-val', text: Number(d.firstIceTemp).toFixed(1) }),
+            h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-temp', 'data-field': 'firstIceTemp', 'data-delta': '0.1', text: '+0.1' })
+          ])
+        ]));
+        const ice1Chips = h('div', { className: 'chips' });
+        [10.5, 11.0, 11.5, 12.0, 12.3].forEach(t => {
+          ice1Chips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${Number(d.firstIceTemp).toFixed(1) === t.toFixed(1) ? 'active' : ''}`,
+            'data-action': 'set-temp',
+            'data-field': 'firstIceTemp',
+            'data-val': String(t),
+            text: `${t.toFixed(1)}度`
+          }));
+        });
+        ice1Card.appendChild(ice1Chips);
+
+        const ice1StRow = h('div', { className: 'radio-grid' });
+        ['正常', '因異常目前有開院內支援'].forEach(st => {
+          ice1StRow.appendChild(h('button', {
+            type: 'button',
+            className: `radio-btn ${d.firstIceStatus === st ? (st === '正常' ? 'active' : 'warn-on') : ''}`,
+            'data-action': 'set-ice-status',
+            'data-field': 'firstIceStatus',
+            'data-val': st,
+            text: st
+          }));
+        });
+        ice1Card.appendChild(ice1StRow);
+        root.appendChild(ice1Card);
+
+        // 第 7 點（獨立第 7 欄）：第二MRI冰水溫度
+        root.appendChild(h('div', { className: 'sec-title', text: '❄️ 第 7 點：第二MRI冰水溫度' }));
+        const ice2Card = h('div', { className: 'card' });
+        ice2Card.appendChild(h('div', { className: 'stepper' }, [
+          h('span', { className: 'stepper-name', text: '第二MRI冰水 溫度（預設10.8）' }),
+          h('div', { className: 'stepper-btns' }, [
+            h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-temp', 'data-field': 'secondIceTemp', 'data-delta': '-0.1', text: '−0.1' }),
+            h('span', { className: 'step-val', text: Number(d.secondIceTemp).toFixed(1) }),
+            h('button', { type: 'button', className: 'step-btn', 'data-action': 'step-temp', 'data-field': 'secondIceTemp', 'data-delta': '0.1', text: '+0.1' })
+          ])
+        ]));
+        const ice2Chips = h('div', { className: 'chips' });
+        [9.5, 10.2, 10.8, 11.2, 12.0].forEach(t => {
+          ice2Chips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${Number(d.secondIceTemp).toFixed(1) === t.toFixed(1) ? 'active' : ''}`,
+            'data-action': 'set-temp',
+            'data-field': 'secondIceTemp',
+            'data-val': String(t),
+            text: `${t.toFixed(1)}度`
+          }));
+        });
+        ice2Card.appendChild(ice2Chips);
+
+        const ice2StRow = h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;' });
+        ['正常', '保養中', '異常觀察中'].forEach(st => {
+          ice2StRow.appendChild(h('button', {
+            type: 'button',
+            className: `radio-btn ${d.secondIceStatus === st ? (st === '正常' ? 'active' : 'warn-on') : ''}`,
+            'data-action': 'set-ice-status',
+            'data-field': 'secondIceStatus',
+            'data-val': st,
+            text: st
+          }));
+        });
+        ice2Card.appendChild(ice2StRow);
+        root.appendChild(ice2Card);
+
+        // 第 8 點（選填）：彈休／打蠟／其他備註
+        root.appendChild(h('div', { className: 'sec-title', text: '📝 第 8 點（選填）：彈休／打蠟／其他備註' }));
+        const extraCard = h('div', { className: 'card' });
+        const ypPresets = [
+          '無新增MRI檢查，彈調1小時',
+          '第一MRI保養完成',
+          '第二MRI保養完成',
+          '延平二樓打蠟，已請警衛協助巡視關門'
+        ];
+        const exChips = h('div', { className: 'chips' });
+        ypPresets.forEach(p => {
+          const active = d.extraChips.includes(p);
+          exChips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${active ? 'teal-active' : ''}`,
+            'data-action': 'toggle-extra-chip',
+            'data-shift': 'yanping',
+            'data-val': p,
+            text: (active ? '✓ ' : '＋ ') + p
+          }));
+        });
+        extraCard.appendChild(exChips);
+        extraCard.appendChild(h('input', {
+          type: 'text',
+          className: 'input',
+          placeholder: '輸入自訂額外備註（選填，空值不輸出）...',
+          value: d.extraNote,
+          'data-input': 'extra-note',
+          'data-shift': 'yanping'
+        }));
+        root.appendChild(extraCard);
+      }
+
+      /* =========================================
+         三、大夜交班 UI
+         ========================================= */
+      function renderNight(root) {
+        const d = state.night;
+        root.appendChild(h('div', { className: 'sec-title', text: '🌙 大夜常規檢核（點擊切換正常／異常）' }));
+
+        root.appendChild(buildCheckCard('night', 'n1', '1. 儀器使用正常/流量表ok', d.checks.n1, ['急診X光異常已報修', '128CT異常已叫修', '流量表異常']));
+        root.appendChild(buildCheckCard('night', 'n2', '2. 急救車功能正常', d.checks.n2, ['急救車已補充']));
+        root.appendChild(buildCheckCard('night', 'n3', '3. 公務手機、平板、翻譯機（保護套、觸控筆）已與白班交班', d.checks.n3, ['設備充電中已交班']));
+        root.appendChild(buildCheckCard('night', 'n4', '4. 昨日CT已上傳NAS_128', d.checks.n4, ['昨日CT尚在上傳NAS_128中']));
+        root.appendChild(buildCheckCard('night', 'n5', '5. 總院電腦防毒軟體皆為藍色', d.checks.n5, ['部分電腦防毒異常已通報資訊']));
+
+        // 第 6 點：強制呼吸閃爍 + 「⚠️ 要確喔」徽章
+        root.appendChild(buildCheckCard('night', 'n6', '6. 昨日異常簡訊皆已回覆', d.checks.n6, ['無異常簡訊', '尚有異常簡訊待追蹤'], true));
+
+        // 第 7 點：總院128CT 容量（取代原門禁卡）
+        root.appendChild(h('div', { className: 'sec-title', text: '💾 第 7 點：總院128CT 容量' }));
+        const ct128Card = h('div', { className: 'card' });
+        ct128Card.appendChild(h('div', { className: 'row', style: 'margin-bottom:10px;' }, [
+          h('input', {
+            type: 'text',
+            inputmode: 'numeric',
+            className: 'input',
+            style: 'text-align:center;font-size:1.3rem;font-weight:900;letter-spacing:0.03em;',
+            placeholder: '53164',
+            value: d.capacity128,
+            'data-input': 'night-cap'
+          }),
+          h('button', {
+            type: 'button',
+            className: 'btn gray',
+            style: 'min-width:68px;',
+            'data-action': 'clear-cap',
+            'data-shift': 'night',
+            text: '清除'
+          })
+        ]));
+
+        ct128Card.appendChild(h('div', { className: 'step-grid-4' }, [
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'night', 'data-delta': '-1000', text: '-1000' }),
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'night', 'data-delta': '-100', text: '-100' }),
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'night', 'data-delta': '100', text: '+100' }),
+          h('button', { type: 'button', className: 'step-pill-btn', 'data-action': 'step-cap', 'data-shift': 'night', 'data-delta': '1000', text: '+1000' })
+        ]));
+
+        const ct128Presets = ['空間充足', 'NAS已上傳完成', '尚有NAS上傳中'];
+        const ct128Chips = h('div', { className: 'chips', style: 'margin-bottom:0;' });
+        ct128Presets.forEach(st => {
+          ct128Chips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${d.ct128Note === st ? 'active' : ''}`,
+            'data-action': 'toggle-ct128-note',
+            'data-val': st,
+            text: st
+          }));
+        });
+        ct128Card.appendChild(ct128Chips);
+        root.appendChild(ct128Card);
+
+        // 第 8 點：特殊交班備註
+        root.appendChild(h('div', { className: 'sec-title', text: '📝 第 8 點：特殊交班備註（選填，空值不輸出）' }));
+        const extraCard = h('div', { className: 'card' });
+        const nightPresets = ['B1目前無漏水 請再觀察', 'B1天花板再度漏水，已通知工務'];
+        const exChips = h('div', { className: 'chips' });
+        nightPresets.forEach(p => {
+          const active = d.extraChips.includes(p);
+          exChips.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${active ? 'teal-active' : ''}`,
+            'data-action': 'toggle-extra-chip',
+            'data-shift': 'night',
+            'data-val': p,
+            text: (active ? '✓ ' : '＋ ') + p
+          }));
+        });
+        extraCard.appendChild(exChips);
+        extraCard.appendChild(h('input', {
+          type: 'text',
+          className: 'input',
+          placeholder: '輸入自訂特殊交班備註（選填）...',
+          value: d.extraNote,
+          'data-input': 'extra-note',
+          'data-shift': 'night'
+        }));
+        root.appendChild(extraCard);
+      }
+
+      /* =========================================
+         統一渲染與預覽同步
+         ========================================= */
+      const appBody = document.getElementById('appBody');
+      const previewText = document.getElementById('previewText');
+      const datePicker = document.getElementById('datePicker');
+      const btnYesterday = document.getElementById('btnYesterday');
+      const btnToday = document.getElementById('btnToday');
+      const rocDateDisplay = document.getElementById('rocDateDisplay');
+
+      function syncPreview() {
+        previewText.value = buildHandoverText();
+        saveState();
+      }
+
+      function renderAll() {
+        document.querySelectorAll('.shift-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.shift === state.shift);
+        });
+
+        const curDate = state[state.shift].date;
+        datePicker.value = curDate;
+        btnToday.classList.toggle('active', curDate === getOffsetDateStr(0));
+        btnYesterday.classList.toggle('active', curDate === getOffsetDateStr(-1));
+        rocDateDisplay.textContent = toROCDate(curDate);
+
+        // 套用該交班日期（或手動預覽）的 24節氣 / 季節 / 國定假日背景
+        applyDateAtmosphere(curDate);
+
+        appBody.innerHTML = '';
+        if (state.shift === 'nanping') renderNanping(appBody);
+        else if (state.shift === 'yanping') renderYanping(appBody);
+        else renderNight(appBody);
+
+        syncPreview();
+      }
+
+      /* =========================================
+         雙重複製、歷史紀錄、主題選擇器與下載 HTML
+         ========================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function copyHandoverText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        try {
+          document.execCommand('copy');
+        } catch (e) {
+          // 忽略
+        }
+        document.body.removeChild(ta);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+      }
+
+      function renderThemeModal() {
+        const listBox = document.getElementById('themePickerList');
+        listBox.innerHTML = '';
+
+        // 1. 國定假日與放射師節
+        listBox.appendChild(h('div', { className: 'theme-sec-label', text: '🎉 台灣國定假日 & 放射科紀念日' }));
+        const holWrap = h('div', { className: 'chips' });
+        Object.keys(HOLIDAY_THEMES).forEach(k => {
+          const item = HOLIDAY_THEMES[k];
+          holWrap.appendChild(h('button', {
+            type: 'button',
+            className: `chip ${state.themeOverride === k ? 'active' : ''}`,
+            'data-action': 'set-theme-override',
+            'data-val': k,
+            text: `${item.emoji} ${item.name}`
+          }));
+        });
+        listBox.appendChild(holWrap);
+
+        // 2. 四季代表 & 24節氣
+        ['春', '夏', '秋', '冬'].forEach(season => {
+          const seasonTitleMap = { '春': '🌸 春季六節氣', '夏': '☀️ 夏季六節氣', '秋': '🍁 秋季六節氣', '冬': '❄️ 冬季六節氣' };
+          listBox.appendChild(h('div', { className: 'theme-sec-label', text: seasonTitleMap[season] }));
+          const sWrap = h('div', { className: 'chips' });
+          SOLAR_TERMS_24.filter(t => t.season === season).forEach(t => {
+            sWrap.appendChild(h('button', {
+              type: 'button',
+              className: `chip ${state.themeOverride === t.name ? 'active' : ''}`,
+              'data-action': 'set-theme-override',
+              'data-val': t.name,
+              text: `${t.emoji} ${t.name}`
+            }));
+          });
+          listBox.appendChild(sWrap);
+        });
+      }
+
+      function renderHistoryModal() {
+        const box = document.getElementById('historyList');
+        box.innerHTML = '';
+        let list = [];
+        try {
+          const raw = localStorage.getItem(HIST_KEY);
+          list = raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          list = [];
+        }
+
+        if (list.length === 0) {
+          box.appendChild(h('p', {
+            style: 'text-align:center;color:var(--text-muted);padding:24px 0;font-weight:700;',
+            text: '尚無交班複製紀錄'
+          }));
+          return;
+        }
+
+        const shiftNames = { nanping: '南平交班', yanping: '延平交班', night: '大夜交班' };
+        list.forEach((rec, idx) => {
+          const card = h('div', { className: 'hist-card' }, [
+            h('div', { style: 'display:flex;justify-content:space-between;align-items:center;' }, [
+              h('span', { style: 'font-weight:900;color:var(--primary-dark);font-size:0.9rem;', text: `${shiftNames[rec.shift] || '交班'} · ${rec.time}` }),
+              h('button', {
+                type: 'button',
+                className: 'btn',
+                style: 'min-height:34px;padding:4px 10px;font-size:0.82rem;',
+                'data-action': 'load-history',
+                'data-idx': String(idx),
+                text: '載入此筆'
+              })
+            ]),
+            h('pre', { className: 'hist-pre', text: rec.text })
+          ]);
+          box.appendChild(card);
+        });
+      }
+
+      function downloadStandaloneHTML() {
+        try {
+          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `彰秀放射科交班_${toROCDate(state[state.shift].date).replace(/\//g, '')}.html`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('⬇️ 已開始下載離線 HTML 檔');
+        } catch (e) {
+          showToast('⚠️ 目前瀏覽器不支援直接下載');
+        }
+      }
+
+      /* =========================================
+         統一事件委派 (addEventListener + data-*)
+         ========================================= */
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'switch-shift') {
+          state.shift = btn.dataset.shift;
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-date-offset') {
+          state[state.shift].date = getOffsetDateStr(Number(btn.dataset.offset));
+          renderAll();
+          return;
+        }
+
+        if (action === 'open-theme') {
+          renderThemeModal();
+          document.getElementById('themeModal').classList.add('open');
+          return;
+        }
+
+        if (action === 'close-theme') {
+          document.getElementById('themeModal').classList.remove('open');
+          return;
+        }
+
+        if (action === 'set-theme-override') {
+          state.themeOverride = btn.dataset.val;
+          document.getElementById('themeModal').classList.remove('open');
+          renderAll();
+          showToast(`🎨 已切換背景主題：${btn.textContent.trim()}`);
+          return;
+        }
+
+        if (action === 'reset-theme-auto') {
+          state.themeOverride = '';
+          document.getElementById('themeModal').classList.remove('open');
+          renderAll();
+          showToast('🔄 已恢復自動跟隨交班日期背景');
+          return;
+        }
+
+        if (action === 'toggle-check') {
+          const scope = btn.dataset.scope;
+          const key = btn.dataset.key;
+          const target = scope === 'nanping' ? state.nanping.checks[key]
+            : scope === 'night' ? state.night.checks[key]
+            : state.yanping[key];
+          target.ok = !target.ok;
+          renderAll();
+          return;
+        }
+
+        if (action === 'toggle-check-chip') {
+          const scope = btn.dataset.scope;
+          const key = btn.dataset.key;
+          const val = btn.dataset.val;
+          const target = scope === 'nanping' ? state.nanping.checks[key]
+            : scope === 'night' ? state.night.checks[key]
+            : state.yanping[key];
+          if (!target.chips) target.chips = [];
+          const idx = target.chips.indexOf(val);
+          if (idx >= 0) target.chips.splice(idx, 1);
+          else target.chips.push(val);
+          renderAll();
+          return;
+        }
+
+        if (action === 'step-val') {
+          const sh = btn.dataset.shift;
+          const field = btn.dataset.field;
+          const delta = Number(btn.dataset.delta);
+          const minVal = Number(btn.dataset.min || 0);
+          state[sh][field] = Math.max(minVal, (Number(state[sh][field]) || 0) + delta);
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-num') {
+          const sh = btn.dataset.shift;
+          const field = btn.dataset.field;
+          state[sh][field] = Number(btn.dataset.val);
+          renderAll();
+          return;
+        }
+
+        if (action === 'step-cap') {
+          const sh = btn.dataset.shift || 'nanping';
+          const delta = Number(btn.dataset.delta);
+          if (sh === 'night') {
+            const cur = Number(state.night.capacity128) || 0;
+            state.night.capacity128 = String(Math.max(0, cur + delta));
+          } else {
+            const cur = Number(state.nanping.capacity) || 0;
+            state.nanping.capacity = String(Math.max(0, cur + delta));
+          }
+          renderAll();
+          return;
+        }
+
+        if (action === 'clear-cap') {
+          const sh = btn.dataset.shift || 'nanping';
+          if (sh === 'night') state.night.capacity128 = '';
+          else state.nanping.capacity = '';
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-ct-state') {
+          state.nanping.ctState = btn.dataset.val;
+          renderAll();
+          return;
+        }
+
+        if (action === 'toggle-ct128-note') {
+          const val = btn.dataset.val;
+          state.night.ct128Note = state.night.ct128Note === val ? '' : val;
+          renderAll();
+          return;
+        }
+
+        if (action === 'ward-bed-prefix') {
+          state.nanping.wardBed = btn.dataset.val;
+          renderAll();
+          const inp = document.getElementById('wardBedInput');
+          if (inp) inp.focus();
+          return;
+        }
+
+        if (action === 'ward-bed-tail') {
+          state.nanping.wardBed = (state.nanping.wardBed || '') + btn.dataset.val;
+          renderAll();
+          const inp = document.getElementById('wardBedInput');
+          if (inp) inp.focus();
+          return;
+        }
+
+        if (action === 'ward-bed-clear') {
+          state.nanping.wardBed = '';
+          renderAll();
+          return;
+        }
+
+        if (action === 'ward-exam-toggle') {
+          const val = btn.dataset.val;
+          state.nanping.wardExam = state.nanping.wardExam === val ? '' : val;
+          renderAll();
+          return;
+        }
+
+        if (action === 'ward-append-phrase') {
+          const d = state.nanping;
+          const phrase = btn.dataset.val;
+          const cur = (d.wardText || '').trim();
+          d.wardText = cur ? `${cur}，${phrase}` : phrase;
+          renderAll();
+          const inp = document.getElementById('wardEditableInput');
+          if (inp) inp.focus();
+          return;
+        }
+
+        if (action === 'ward-clear') {
+          state.nanping.wardBed = '';
+          state.nanping.wardExam = '';
+          state.nanping.wardText = '';
+          state.nanping.wardEditIndex = -1;
+          renderAll();
+          return;
+        }
+
+        if (action === 'ward-add') {
+          const d = state.nanping;
+          const txt = buildWardCombinedString(d);
+          if (!txt) {
+            showToast('⚠️ 請先選擇床號、檢查項目或輸入處置內容');
+            return;
+          }
+          if (d.wardEditIndex >= 0) {
+            d.wardList[d.wardEditIndex] = txt;
+            d.wardEditIndex = -1;
+            showToast('✅ 已更新項目');
+          } else {
+            d.wardList.push(txt);
+            showToast('➕ 已加入病房交班清單');
+          }
+          d.wardBed = '';
+          d.wardExam = '';
+          d.wardText = '';
+          renderAll();
+          return;
+        }
+
+        if (action === 'ward-edit') {
+          const idx = Number(btn.dataset.idx);
+          const d = state.nanping;
+          d.wardBed = '';
+          d.wardExam = '';
+          d.wardText = d.wardList[idx] || '';
+          d.wardEditIndex = idx;
+          renderAll();
+          const inp = document.getElementById('wardEditableInput');
+          if (inp) inp.focus();
+          return;
+        }
+
+        if (action === 'ward-del') {
+          const idx = Number(btn.dataset.idx);
+          const d = state.nanping;
+          d.wardList.splice(idx, 1);
+          if (d.wardEditIndex === idx) d.wardEditIndex = -1;
+          renderAll();
+          return;
+        }
+
+        // 延平操作
+        if (action === 'set-ppe') {
+          state.yanping.ppeUsed = btn.dataset.val === '1';
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-mri-missed-mode') {
+          state.yanping.mriHasMissed = btn.dataset.val === '1';
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-mri-missed-status') {
+          state.yanping.mriMissedStatus = btn.dataset.val;
+          renderAll();
+          return;
+        }
+
+        if (action === 'toggle-mri-reason') {
+          const val = btn.dataset.val;
+          const list = state.yanping.mriMissedReasons;
+          const idx = list.indexOf(val);
+          if (idx >= 0) list.splice(idx, 1);
+          else list.push(val);
+          renderAll();
+          return;
+        }
+
+        if (action === 'clear-mri-reasons') {
+          state.yanping.mriMissedReasons = [];
+          state.yanping.mriMissedCustom = '';
+          renderAll();
+          return;
+        }
+
+        if (action === 'step-temp') {
+          const field = btn.dataset.field;
+          const delta = Number(btn.dataset.delta);
+          state.yanping[field] = Math.round(((Number(state.yanping[field]) || 10) + delta) * 10) / 10;
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-temp') {
+          state.yanping[btn.dataset.field] = Number(btn.dataset.val);
+          renderAll();
+          return;
+        }
+
+        if (action === 'set-ice-status') {
+          state.yanping[btn.dataset.field] = btn.dataset.val;
+          renderAll();
+          return;
+        }
+
+        if (action === 'toggle-extra-chip') {
+          const sh = btn.dataset.shift;
+          const val = btn.dataset.val;
+          if (!state[sh].extraChips) state[sh].extraChips = [];
+          const list = state[sh].extraChips;
+          const idx = list.indexOf(val);
+          if (idx >= 0) list.splice(idx, 1);
+          else list.push(val);
+          renderAll();
+          return;
+        }
+
+        if (action === 'sync-preview') {
+          syncPreview();
+          showToast('🔄 已重新同步交班文字');
+          return;
+        }
+
+        if (action === 'copy-text') {
+          const text = previewText.value.trim();
+          copyHandoverText(text);
+          saveHistoryRecord(text);
+          showToast('✅ 已複製交班文字並存入紀錄！');
+          return;
+        }
+
+        if (action === 'share-line') {
+          const text = previewText.value.trim();
+          copyHandoverText(text);
+          saveHistoryRecord(text);
+          window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+          return;
+        }
+
+        if (action === 'open-history') {
+          renderHistoryModal();
+          document.getElementById('historyModal').classList.add('open');
+          return;
+        }
+
+        if (action === 'close-history') {
+          document.getElementById('historyModal').classList.remove('open');
+          return;
+        }
+
+        if (action === 'load-history') {
+          const idx = Number(btn.dataset.idx);
+          try {
+            const list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+            if (list[idx]) {
+              previewText.value = list[idx].text;
+              document.getElementById('historyModal').classList.remove('open');
+              showToast('📋 已載入該筆交班文字至預覽框');
+            }
+          } catch (e) {
+            // 忽略
+          }
+          return;
+        }
+
+        if (action === 'download-html') {
+          downloadStandaloneHTML();
+          return;
+        }
+
+        if (action === 'open-reset') {
+          document.getElementById('resetModal').classList.add('open');
+          return;
+        }
+
+        if (action === 'close-reset') {
+          document.getElementById('resetModal').classList.remove('open');
+          return;
+        }
+
+        if (action === 'confirm-reset') {
+          if (state.shift === 'nanping') state.nanping = makeDefaultNanping('53164');
+          else if (state.shift === 'yanping') state.yanping = makeDefaultYanping(11.5, 10.8);
+          else state.night = makeDefaultNight('53164');
+          document.getElementById('resetModal').classList.remove('open');
+          renderAll();
+          showToast('↺ 已重置目前班別為預設值');
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        const inp = e.target;
+        const type = inp.dataset.input;
+        if (!type) return;
+
+        if (type === 'check-note') {
+          const scope = inp.dataset.scope;
+          const key = inp.dataset.key;
+          const target = scope === 'nanping' ? state.nanping.checks[key]
+            : scope === 'night' ? state.night.checks[key]
+            : state.yanping[key];
+          target.note = inp.value;
+          syncPreview();
+          return;
+        }
+
+        if (type === 'nanping-cap') {
+          inp.value = inp.value.replace(/[^\d]/g, '');
+          state.nanping.capacity = inp.value;
+          syncPreview();
+          return;
+        }
+
+        if (type === 'night-cap') {
+          inp.value = inp.value.replace(/[^\d]/g, '');
+          state.night.capacity128 = inp.value;
+          syncPreview();
+          return;
+        }
+
+        if (type === 'ward-bed') {
+          state.nanping.wardBed = inp.value;
+          const comboEl = document.getElementById('wardComboText');
+          const comboStr = buildWardCombinedString(state.nanping);
+          if (comboEl) comboEl.textContent = comboStr ? `📌 即時組合：${comboStr}` : '📌 即時組合：（請選擇病房床號或處置內容）';
+          saveState();
+          return;
+        }
+
+        if (type === 'ward-text') {
+          state.nanping.wardText = inp.value;
+          const comboEl = document.getElementById('wardComboText');
+          const comboStr = buildWardCombinedString(state.nanping);
+          if (comboEl) comboEl.textContent = comboStr ? `📌 即時組合：${comboStr}` : '📌 即時組合：（請選擇病房床號或處置內容）';
+          saveState();
+          return;
+        }
+
+        if (type === 'mri-missed-custom') {
+          state.yanping.mriMissedCustom = inp.value;
+          syncPreview();
+          return;
+        }
+
+        if (type === 'extra-note') {
+          state[inp.dataset.shift].extraNote = inp.value;
+          syncPreview();
+        }
+      });
+
+      datePicker.addEventListener('change', (e) => {
+        if (e.target.value) {
+          state[state.shift].date = e.target.value;
+          renderAll();
+        }
+      });
+
+      ['historyModal', 'resetModal', 'themeModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) {
+            e.target.classList.remove('open');
+          }
+        });
+      });
+
+      // 初始化
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
