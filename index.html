@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>彰秀影像醫學部交班日誌</title>
+<style>
+  :root {
+    --bg1: #e0f2fe;
+    --bg2: #f0f9ff;
+    --bg3: #e0e7ff;
+    --primary: #0284c7;
+    --primary-dark: #0369a1;
+    --watermark: rgba(2, 132, 199, 0.14);
+    --card: rgba(255, 255, 255, 0.94);
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --nanping: #0284c7;
+    --yanping: #10b981;
+    --night: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+    background-attachment: fixed;
+    min-height: 100vh;
+    padding-bottom: 92px;
+    transition: background 0.6s ease;
+  }
+  .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+  .header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 18px 16px;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 1.38rem;
+    font-weight: 900;
+    margin: 0;
+    letter-spacing: 1px;
+    line-height: 1.3;
+  }
+  .header .sub {
+    font-size: 0.78rem;
+    opacity: 0.92;
+    margin-top: 5px;
+    letter-spacing: 0.4px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+    background: rgba(255,255,255,0.78);
+    padding: 5px;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 4px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.2);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(203,213,225,0.85);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.05);
+    backdrop-filter: blur(6px);
+  }
+  .card-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    margin: 0 0 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* 修正後的獨立輸入欄樣式，不破壞原生日期選擇器 */
+  .date-input {
+    flex: 1;
+    min-width: 150px;
+    height: 44px;
+    padding: 0 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    background-color: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    outline: none;
+  }
+  .num-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 12px;
+    text-align: center;
+    font-family: inherit;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text);
+    background-color: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+  .num-input::-webkit-outer-spin-button,
+  .num-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .text-input,
+  .note-area {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 0.94rem;
+    line-height: 1.45;
+    color: var(--text);
+    background-color: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    outline: none;
+  }
+  .note-area { resize: vertical; }
+  .date-input:focus,
+  .num-input:focus,
+  .text-input:focus,
+  .note-area:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(2,132,199,0.14);
+  }
+
+  .roc-tag {
+    background: rgba(255,255,255,0.85);
+    border: 1.5px solid var(--border);
+    color: var(--primary-dark);
+    font-weight: 800;
+    font-size: 0.88rem;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 12px;
+  }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .chip:active { transform: scale(0.96); }
+  .chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .chip.ok.active { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .chip.warn.active { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .chip.danger.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .chip.del-btn {
+    color: #dc2626;
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+  .chip.sm { padding: 6px 10px; font-size: 0.8rem; }
+  .num-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .step-btn {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 0;
+    flex: 1;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .step-btn:active { background: #e2e8f0; }
+  .clear-btn {
+    border: none;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 0 14px;
+    height: 44px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sub-box {
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+    background: #f8fafc;
+  }
+  .sub-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #1e3a8a;
+    margin: 0 0 8px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  @keyframes pulseBorder {
+    0%, 100% {
+      border-color: #f97316;
+      box-shadow: 0 0 0 0 rgba(249,115,22,0.45);
+      background: #fff7ed;
+    }
+    50% {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 6px rgba(239,68,68,0.12);
+      background: #fef2f2;
+    }
+  }
+  @keyframes blinkBadge {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.28; transform: scale(0.95); }
+  }
+  .flash-card {
+    border: 2px solid #f97316;
+    animation: pulseBorder 1.4s infinite ease-in-out;
+  }
+  .blink-badge {
+    background: #ef4444;
+    color: #fff;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    animation: blinkBadge 1s infinite ease-in-out;
+  }
+  .ward-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-top: 6px;
+    font-size: 0.86rem;
+  }
+  /* 可編輯的交班文字預覽框 */
+  .preview-editor {
+    display: block;
+    width: 100%;
+    min-height: 220px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1.5px solid #334155;
+    border-radius: 14px;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    margin-top: 8px;
+  }
+  .preview-editor:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.22);
+  }
+  .manual-tag {
+    background: #fef3c7;
+    color: #b45309;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  /* 日曆卡片與月份大型浮水印 */
+  .cal-card { position: relative; overflow: hidden; }
+  .cal-watermark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+    color: var(--watermark);
+    line-height: 0.9;
+  }
+  .cal-watermark .wm-num { font-size: 11.5rem; font-weight: 900; letter-spacing: -6px; }
+  .cal-watermark .wm-en { font-size: 2.2rem; font-weight: 900; letter-spacing: 10px; margin-top: -4px; }
+  .cal-content { position: relative; z-index: 1; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-week { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .cal-cell {
+    min-height: 52px;
+    border: 1px solid rgba(226,232,240,0.85);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.72);
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .cal-cell.empty { background: transparent; border: none; cursor: default; }
+  .cal-cell.today { border-color: var(--primary); background: rgba(240,249,255,0.85); }
+  .cal-cell.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .dots { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; justify-content: center; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.nanping { background: var(--nanping); }
+  .dot.yanping { background: var(--yanping); }
+  .dot.night { background: var(--night); }
+  .cal-cell.selected .dot { border: 1px solid #fff; }
+  .record-card {
+    background: #fff;
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.06);
+  }
+  .record-card.yanping { border-left-color: var(--yanping); }
+  .record-card.night { border-left-color: var(--night); }
+  .bottom-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #cbd5e1;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    z-index: 50;
+  }
+  .action-btn {
+    width: 100%;
+    max-width: 560px;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 12px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(16,185,129,0.28);
+  }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn:disabled { opacity: 0.7; }
+  .btn-cloud { background: #10b981; }
+  .toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,23,42,0.92);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>彰秀影像醫學部交班日誌</h1>
+    <div class="sub" id="seasonLabel">自動偵測節氣與節日中...</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn" data-tab="nanping">南平</button>
+    <button class="tab-btn" data-tab="yanping">延平</button>
+    <button class="tab-btn" data-tab="night">大夜</button>
+    <button class="tab-btn" data-tab="calendar">📅 月曆</button>
+  </div>
+
+  <div class="card" id="dateCard">
+    <div class="row">
+      <input type="date" id="handoverDate" class="date-input">
+      <span class="roc-tag" id="rocDisplay">115/12/17</span>
+    </div>
+  </div>
+
+  <div id="formContainer"></div>
+
+  <!-- 可編輯的交班文字預覽區 -->
+  <div class="card" id="previewCard">
+    <div class="card-title">
+      <span>📋 交班文字預覽（可直接編輯）</span>
+      <div class="row" style="gap:6px;">
+        <span id="manualTag" class="manual-tag hidden">已手動編輯</span>
+        <button type="button" class="chip sm hidden" id="resetPreviewBtn">↺ 恢復自動</button>
+      </div>
+    </div>
+    <textarea id="previewText" class="preview-editor" rows="10" placeholder="交班內容..."></textarea>
+  </div>
+
+  <div id="calendarView" class="hidden">
+    <div class="card cal-card">
+      <div class="cal-watermark" aria-hidden="true">
+        <div class="wm-num" id="wmNum">12</div>
+        <div class="wm-en" id="wmEn">DEC</div>
+      </div>
+      <div class="cal-content">
+        <div class="cal-header">
+          <button class="chip sm" id="prevMonthBtn" type="button">◀ 上月</button>
+          <strong id="calMonthTitle" style="font-size:1rem;">2026年 12月</strong>
+          <button class="chip sm" id="nextMonthBtn" type="button">下月 ▶</button>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;font-size:0.75rem;color:#64748b;">
+          <span>🔵 南平 🟢 延平 🟠 大夜</span>
+          <button class="chip sm" id="refreshCloudBtn" type="button">🔄 重新同步雲端</button>
+        </div>
+        <div class="cal-grid" id="calWeekHeader"></div>
+        <div class="cal-grid" id="calDaysGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="selectedDayTitle">當日交班紀錄</span>
+      </div>
+      <div id="dayRecordsContainer" style="font-size:0.86rem;color:#64748b;">點選上方日期查看交班內容</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+  <button class="action-btn btn-cloud" id="cloudSaveBtn" type="button">☁️ 存到雲端（同日同班覆寫）</button>
+</div>
+
+<div class="toast" id="toast">已儲存</div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxxm3WybB3hV5zn5WkfdFvc9xcUTryo9B5ORlAj0pKW-aoy66bRtXnytyn2O7gRV-CF8g/exec';
+const STORAGE_KEY = 'show_rad_handover_state_v5';
+const LOCAL_RECORDS_KEY = 'show_rad_handover_records_v5';
+const MONTH_EN = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+const PALETTES = {
+  newYear:     { label: '元旦迎新・曙光藍金',     bg1:'#dbeafe', bg2:'#fef9c3', bg3:'#e0f2fe', p:'#1d4ed8', pd:'#1e40af', wm:'rgba(29,78,216,0.14)' },
+  cny:         { label: '春節・喜慶丹紅金',       bg1:'#fee2e2', bg2:'#fef3c7', bg3:'#ffedd5', p:'#dc2626', pd:'#b91c1c', wm:'rgba(220,38,38,0.14)' },
+  lantern:     { label: '元宵燈會・暖燈橘紫',     bg1:'#ffedd5', bg2:'#fae8ff', bg3:'#fef3c7', p:'#c2410c', pd:'#9a3412', wm:'rgba(194,65,12,0.14)' },
+  valentine:   { label: '西洋情人節・玫瑰粉',     bg1:'#fce7f3', bg2:'#fff1f2', bg3:'#fae8ff', p:'#db2777', pd:'#be185d', wm:'rgba(219,39,119,0.14)' },
+  peace228:    { label: '和平紀念日・沉靜青灰',   bg1:'#e2e8f0', bg2:'#f1f5f9', bg3:'#dbeafe', p:'#475569', pd:'#334155', wm:'rgba(71,85,105,0.15)' },
+  mazu:        { label: '台灣媽祖繞境・福氣紅金', bg1:'#ffedd5', bg2:'#fee2e2', bg3:'#fef9c3', p:'#ea580c', pd:'#c2410c', wm:'rgba(234,88,12,0.14)' },
+  qingming:    { label: '清明・煙雨柳綠',         bg1:'#dcfce7', bg2:'#e2e8f0', bg3:'#ecfdf5', p:'#0f766e', pd:'#115e59', wm:'rgba(15,118,110,0.14)' },
+  labor:       { label: '五一勞動節・活力靛藍',   bg1:'#e0e7ff', bg2:'#e0f2fe', bg3:'#f8fafc', p:'#4338ca', pd:'#3730a3', wm:'rgba(67,56,202,0.14)' },
+  mothers:     { label: '母親節・溫馨康乃馨',     bg1:'#ffe4e6', bg2:'#fdf2f8', bg3:'#fef3c7', p:'#e11d48', pd:'#be123c', wm:'rgba(225,29,72,0.13)' },
+  dragonboat:  { label: '端午・艾草青竹',         bg1:'#d1fae5', bg2:'#ecfccb', bg3:'#fef3c7', p:'#047857', pd:'#065f46', wm:'rgba(4,120,87,0.14)' },
+  qixi:        { label: '七夕・銀河靛紫',         bg1:'#ede9fe', bg2:'#dbeafe', bg3:'#fce7f3', p:'#6d28d9', pd:'#5b21b6', wm:'rgba(109,40,217,0.14)' },
+  ghost:       { label: '中元普渡・安康琥珀',     bg1:'#fef3c7', bg2:'#f1f5f9', bg3:'#ffedd5', p:'#b45309', pd:'#92400e', wm:'rgba(180,83,9,0.14)' },
+  midautumn:   { label: '中秋・月滿桂花金',       bg1:'#fef3c7', bg2:'#ede9fe', bg3:'#ffedd5', p:'#d97706', pd:'#b45309', wm:'rgba(217,119,6,0.15)' },
+  doubleTen:   { label: '雙十國慶・青天白日紅',   bg1:'#dbeafe', bg2:'#f8fafc', bg3:'#fee2e2', p:'#1d4ed8', pd:'#1e3a8a', wm:'rgba(29,78,216,0.14)' },
+  chongyang:   { label: '重陽敬老・秋菊金褐',     bg1:'#ffedd5', bg2:'#fef9c3', bg3:'#f5f5f4', p:'#a16207', pd:'#854d0e', wm:'rgba(161,98,7,0.14)' },
+  halloween:   { label: '萬聖節・南瓜暮紫',       bg1:'#ffedd5', bg2:'#ede9fe', bg3:'#f3e8ff', p:'#ea580c', pd:'#7e22ce', wm:'rgba(126,34,206,0.14)' },
+  radDay:      { label: '國際放射師節・星光靛藍', bg1:'#ede9fe', bg2:'#e0f2fe', bg3:'#f5f3ff', p:'#4f46e5', pd:'#3730a3', wm:'rgba(79,70,229,0.15)' },
+  thanksgiving:{ label: '感恩節・楓葉暖棕',       bg1:'#ffedd5', bg2:'#fef3c7', bg3:'#fee2e2', p:'#b45309', pd:'#9a3412', wm:'rgba(180,83,9,0.14)' },
+  winterSol:   { label: '冬至湯圓・暖粉紅白',     bg1:'#ffe4e6', bg2:'#e0f2fe', bg3:'#fff1f2', p:'#be123c', pd:'#9f1239', wm:'rgba(190,18,60,0.13)' },
+  xmas:        { label: '聖誕節・松綠莓紅',       bg1:'#dcfce7', bg2:'#fee2e2', bg3:'#f0fdf4', p:'#15803d', pd:'#991b1b', wm:'rgba(21,128,61,0.14)' },
+  spring:      { label: '春季・新芽嫩綠',         bg1:'#dcfce7', bg2:'#f0fdf4', bg3:'#fef9c3', p:'#059669', pd:'#047857', wm:'rgba(5,150,105,0.14)' },
+  summer:      { label: '夏季・蔚藍晴空',         bg1:'#bae6fd', bg2:'#e0f2fe', bg3:'#cffafe', p:'#0284c7', pd:'#0369a1', wm:'rgba(2,132,199,0.14)' },
+  autumn:      { label: '秋季・楓香暖橘',         bg1:'#ffedd5', bg2:'#fff7ed', bg3:'#fef3c7', p:'#d97706', pd:'#b45309', wm:'rgba(217,119,6,0.14)' },
+  winter:      { label: '冬季・清冽雪靛',         bg1:'#e0e7ff', bg2:'#f1f5f9', bg3:'#dbeafe', p:'#2563eb', pd:'#1d4ed8', wm:'rgba(37,99,235,0.14)' }
+};
+
+function detectSolarTerm(m, d) {
+  const md = m * 100 + d;
+  if (md >= 1222 || md < 105) return '冬至';
+  if (md < 120) return '小寒';
+  if (md < 204) return '大寒';
+  if (md < 219) return '立春';
+  if (md < 306) return '雨水';
+  if (md < 321) return '驚蟄';
+  if (md < 405) return '春分';
+  if (md < 420) return '清明';
+  if (md < 506) return '穀雨';
+  if (md < 521) return '立夏';
+  if (md < 606) return '小滿';
+  if (md < 621) return '芒種';
+  if (md < 707) return '夏至';
+  if (md < 723) return '小暑';
+  if (md < 808) return '大暑';
+  if (md < 823) return '立秋';
+  if (md < 908) return '處暑';
+  if (md < 923) return '白露';
+  if (md < 1008) return '秋分';
+  if (md < 1024) return '寒露';
+  if (md < 1107) return '霜降';
+  if (md < 1122) return '立冬';
+  if (md < 1207) return '小雪';
+  return '大雪';
+}
+
+function getThemeForDate(isoStr) {
+  const [y, m, d] = isoStr.split('-').map(Number);
+  const md = m * 100 + d;
+  const term = detectSolarTerm(m, d);
+  let lM = 0, lD = 0;
+  try {
+    const dt = new Date(y, m - 1, d);
+    const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(dt);
+    lM = parseInt(parts.find(p => p.type === 'month')?.value || '0', 10);
+    lD = parseInt(parts.find(p => p.type === 'day')?.value || '0', 10);
+  } catch (_) {}
+
+  let chosen = null;
+  if (lM === 1 && lD >= 1 && lD <= 5) chosen = PALETTES.cny;
+  else if (lM === 1 && lD === 15) chosen = PALETTES.lantern;
+  else if (lM === 3 && lD >= 20 && lD <= 25) chosen = PALETTES.mazu;
+  else if (lM === 5 && lD >= 4 && lD <= 6) chosen = PALETTES.dragonboat;
+  else if (lM === 7 && lD === 7) chosen = PALETTES.qixi;
+  else if (lM === 7 && lD >= 14 && lD <= 16) chosen = PALETTES.ghost;
+  else if (lM === 8 && lD >= 14 && lD <= 16) chosen = PALETTES.midautumn;
+  else if (lM === 9 && lD === 9) chosen = PALETTES.chongyang;
+
+  if (!chosen) {
+    if (md === 101 || md === 1231) chosen = PALETTES.newYear;
+    else if (md === 214) chosen = PALETTES.valentine;
+    else if (md === 228) chosen = PALETTES.peace228;
+    else if (md >= 404 && md <= 405) chosen = PALETTES.qingming;
+    else if (md === 501) chosen = PALETTES.labor;
+    else if (m === 5 && d >= 8 && d <= 14 && new Date(y, m - 1, d).getDay() === 0) chosen = PALETTES.mothers;
+    else if (md === 1010) chosen = PALETTES.doubleTen;
+    else if (md >= 1029 && md <= 1031) chosen = PALETTES.halloween;
+    else if (md === 1108) chosen = PALETTES.radDay;
+    else if (m === 11 && d >= 22 && d <= 28 && new Date(y, m - 1, d).getDay() === 4) chosen = PALETTES.thanksgiving;
+    else if (md >= 1221 && md <= 1222) chosen = PALETTES.winterSol;
+    else if (md >= 1224 && md <= 1226) chosen = PALETTES.xmas;
+  }
+
+  if (!chosen) {
+    if (m >= 3 && m <= 5) chosen = PALETTES.spring;
+    else if (m >= 6 && m <= 8) chosen = PALETTES.summer;
+    else if (m >= 9 && m <= 11) chosen = PALETTES.autumn;
+    else chosen = PALETTES.winter;
+  }
+  return { ...chosen, term };
+}
+
+function applyThemeByDate(isoStr) {
+  const t = getThemeForDate(isoStr);
+  const r = document.documentElement.style;
+  r.setProperty('--bg1', t.bg1);
+  r.setProperty('--bg2', t.bg2);
+  r.setProperty('--bg3', t.bg3);
+  r.setProperty('--primary', t.p);
+  r.setProperty('--primary-dark', t.pd);
+  r.setProperty('--watermark', t.wm);
+  document.getElementById('seasonLabel').textContent = `${t.term}｜${t.label}`;
+}
+
+function toISO(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function toROC(iso) {
+  const [y, m, d] = iso.split('-');
+  return `${Number(y) - 1911}/${m}/${d}`;
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+function dedupeByDateShift(list) {
+  const map = new Map();
+  list.forEach(r => {
+    const key = `${String(r.isoDate).trim()}_${String(r.shift).trim()}`;
+    map.set(key, r);
+  });
+  return Array.from(map.values());
+}
+
+function getDefaultTab() {
+  const h = new Date().getHours();
+  if (h >= 6 && h < 11) return 'night';
+  if (h >= 11 && h < 19) return 'nanping';
+  return 'yanping';
+}
+function getDefaultDate(tab) {
+  const now = new Date();
+  if (tab === 'night' && now.getHours() < 12) now.setDate(now.getDate() - 1);
+  return toISO(now);
+}
+
+function makeDefaultState() {
+  const tab = getDefaultTab();
+  return {
+    tab,
+    date: getDefaultDate(tab),
+    manualText: { nanping: null, yanping: null, night: null },
+    nanping: {
+      checks: [
+        { label: 'CT室流量表都在', ok: true, note: '' },
+        { label: '急救車功能正常', ok: true, note: '' },
+        { label: 'Portable Detector外觀成像正常', ok: true, note: '' },
+        { label: 'Maxima-CT GANTRY and TABLE無顯影劑沾染', ok: true, note: '' },
+        { label: '平板置放在鐵櫃', ok: true, note: '' },
+        { label: '已告知門診與病房，檢查與排程聯絡總院', ok: true, note: '' }
+      ],
+      smileChairs: 17,
+      leatherChairs: 5,
+      ivStands: 2,
+      ctCap: 53164,
+      ctStatus: 'Maxima-CT已關機',
+      wardPrefix: '',
+      wardBed: '',
+      wardExam: 'CT',
+      wardAction: '',
+      wardItems: [],
+      extraNote: ''
+    },
+    yanping: {
+      checks: [
+        { label: '儀器使用正常，O2流量表都在', ok: true, note: '' },
+        { label: '急救車功能正常/物品符合', ok: true, note: '' },
+        { label: '今天無使用防疫物資', ok: true, note: '' },
+        { label: '抽屜裡有平板2、保殼2、筆筒有觸控筆2', ok: true, note: '' }
+      ],
+      gownCount: 8,
+      mriAllArrived: true,
+      mriMissCount: 1,
+      mriMissReasons: [],
+      mriMissCustom: '',
+      mriNHI: 24,
+      mriHealth: 3,
+      mriTransfer: 0,
+      mri1Temp: 11.2,
+      mri2Temp: 10.8,
+      extraNote: ''
+    },
+    night: {
+      checks: [
+        { label: '儀器使用正常/流量表ok', ok: true, note: '' },
+        { label: '急救車功能正常', ok: true, note: '' },
+        { label: '公務手機、平板、翻譯機（保護套、觸控筆）已與白班交班', ok: true, note: '' },
+        { label: '昨日CT已上傳NAS_128', ok: true, note: '' },
+        { label: '總院電腦防毒軟體皆為藍色', ok: true, note: '' },
+        { label: '昨日異常簡訊皆已回覆', ok: true, note: '', flash: true }
+      ],
+      ctCap: 53164,
+      ctNote: '',
+      extraNote: ''
+    }
+  };
+}
+
+let state = makeDefaultState();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (saved && saved.nanping && saved.yanping && saved.night) {
+    state = { ...state, ...saved };
+    if (!state.manualText) state.manualText = { nanping: null, yanping: null, night: null };
+  }
+} catch (_) {}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let selectedCalDate = toISO(new Date());
+let cachedRecords = [];
+try {
+  cachedRecords = dedupeByDateShift(JSON.parse(localStorage.getItem(LOCAL_RECORDS_KEY)) || []);
+} catch (_) {}
+
+function overwriteLocalRecord(rec) {
+  const key = `${String(rec.isoDate).trim()}_${String(rec.shift).trim()}`;
+  const others = cachedRecords.filter(r => `${String(r.isoDate).trim()}_${String(r.shift).trim()}` !== key);
+  cachedRecords = [rec, ...others];
+  localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(cachedRecords.slice(0, 300)));
+}
+
+function removeLocalRecord(isoDate, shift) {
+  const key = `${String(isoDate).trim()}_${String(shift).trim()}`;
+  cachedRecords = cachedRecords.filter(r => `${String(r.isoDate).trim()}_${String(r.shift).trim()}` !== key);
+  localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(cachedRecords));
+}
+
+async function fetchCloudRecords(monthStr) {
+  const badge = document.getElementById('refreshCloudBtn');
+  if (badge) badge.textContent = '⏳ 同步中...';
+  try {
+    const url = `${GAS_URL}?month=${encodeURIComponent(monthStr)}&_t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    const json = await res.json();
+    if (json && json.status === 'ok' && Array.isArray(json.records)) {
+      const others = cachedRecords.filter(r => !String(r.isoDate).startsWith(monthStr));
+      cachedRecords = [...dedupeByDateShift(json.records), ...others];
+      localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(cachedRecords.slice(0, 300)));
+      showToast(`✅ 已同步 ${monthStr} 紀錄`);
+    }
+  } catch (err) {
+    showToast('離線中，顯示本機紀錄');
+  } finally {
+    if (badge) badge.textContent = '🔄 重新同步雲端';
+    renderCalendar();
+  }
+}
+
+async function saveToCloud() {
+  if (state.tab === 'calendar') return;
+  const shiftMap = { nanping: '南平', yanping: '延平', night: '大夜' };
+  const shiftName = shiftMap[state.tab];
+  // 以可編輯的預覽框實際內容作為儲存內容
+  const finalContent = document.getElementById('previewText').value;
+  const payload = {
+    action: 'save',
+    id: `${state.date}_${shiftName}`,
+    rocDate: toROC(state.date),
+    isoDate: state.date,
+    shift: shiftName,
+    content: finalContent
+  };
+  const btn = document.getElementById('cloudSaveBtn');
+  btn.textContent = '⏳ 傳送覆寫中...';
+  btn.disabled = true;
+
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    overwriteLocalRecord({ ...payload, timestamp: new Date().toLocaleString('zh-TW') });
+    showToast(`✅ 已覆寫 ${payload.rocDate} ${shiftName}`);
+  } catch (e) {
+    overwriteLocalRecord({ ...payload, timestamp: new Date().toLocaleString('zh-TW') });
+    showToast('⚠️ 網路不穩，已先覆寫本機');
+  } finally {
+    btn.textContent = '☁️ 存到雲端（同日同班覆寫）';
+    btn.disabled = false;
+  }
+}
+
+async function deleteRecord(rec) {
+  const ok = confirm(`確定要刪除「${rec.rocDate} ${rec.shift}交班」這筆紀錄嗎？\n刪除後雲端試算表與日曆將同步移除。`);
+  if (!ok) return;
+  removeLocalRecord(rec.isoDate, rec.shift);
+  renderCalendar();
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'delete',
+        rocDate: rec.rocDate,
+        isoDate: rec.isoDate,
+        shift: rec.shift
+      })
+    });
+    showToast(`🗑️ 已刪除 ${rec.rocDate} ${rec.shift}交班`);
+  } catch (e) {
+    showToast('⚠️ 本機已刪除，雲端連線失敗');
+  }
+}
+
+function generateAutoText() {
+  const roc = toROC(state.date);
+  if (state.tab === 'nanping') {
+    const n = state.nanping;
+    const lines = [`${roc} 南平交班`, ''];
+    lines.push(`1. ${n.checks[0].label}${n.checks[0].ok ? '' : '（異常：' + (n.checks[0].note || '請確認') + '）'}`);
+    lines.push(`2. ${n.checks[1].label}${n.checks[1].ok ? '' : '（異常：' + (n.checks[1].note || '請確認') + '）'}`);
+    lines.push(`3. ${n.checks[2].label}${n.checks[2].ok ? '' : '（異常：' + (n.checks[2].note || '請確認') + '）'}`);
+    lines.push(`4. ${n.checks[3].label}${n.checks[3].ok ? '' : '（異常：' + (n.checks[3].note || '請確認') + '）'}`);
+    lines.push(`5. ${n.checks[4].label}${n.checks[4].ok ? '' : '（異常：' + (n.checks[4].note || '請確認') + '）'}`);
+    lines.push(`6. 微笑椅${n.smileChairs}張、牛皮椅${n.leatherChairs}張、點滴架${n.ivStands}支`);
+    lines.push(`7. ${n.checks[5].label}${n.checks[5].ok ? '' : '（' + (n.checks[5].note || '未告知') + '）'}`);
+    lines.push(`8. Maxima-CT 512容量剩 ${n.ctCap}，${n.ctStatus}`);
+    if (n.wardItems.length) lines.push(`9. ${n.wardItems.join('；')}`);
+    if (n.extraNote.trim()) lines.push(`${n.wardItems.length ? 10 : 9}. ${n.extraNote.trim()}`);
+    lines.push('', '以上交班');
+    return lines.join('\n');
+  }
+  if (state.tab === 'yanping') {
+    const y = state.yanping;
+    const lines = [`${roc} 延平交班`, ''];
+    lines.push(`1. ${y.checks[0].label}${y.checks[0].ok ? '' : '（異常：' + (y.checks[0].note || '請確認') + '）'}`);
+    lines.push(`2. ${y.checks[1].label}${y.checks[1].ok ? '' : '（異常：' + (y.checks[1].note || '請確認') + '）'}`);
+    lines.push(`3. ${y.checks[2].label}，美德奈防護衣${y.gownCount}件`);
+    const cntStr = `健保${y.mriNHI}` + (y.mriHealth > 0 ? `，高檢${y.mriHealth}` : '') + (y.mriTransfer > 0 ? `，轉檢${y.mriTransfer}` : '');
+    if (y.mriAllArrived) {
+      lines.push(`4. MRI排程皆到檢，${cntStr}`);
+    } else {
+      const reasons = [...y.mriMissReasons];
+      if (y.mriMissCustom.trim()) reasons.push(y.mriMissCustom.trim());
+      const reasonText = reasons.length ? `（${reasons.join('、')}）` : '';
+      lines.push(`4. MRI排程${y.mriMissCount}位未到檢/取消${reasonText}，${cntStr}`);
+    }
+    lines.push(`5. ${y.checks[3].label}${y.checks[3].ok ? '' : '（' + (y.checks[3].note || '數量不符') + '）'}`);
+    lines.push(`6. 第一MRI冰水溫度${y.mri1Temp.toFixed(1)}度`);
+    lines.push(`7. 第二MRI冰水溫度${y.mri2Temp.toFixed(1)}度`);
+    if (y.extraNote.trim()) lines.push(`8. ${y.extraNote.trim()}`);
+    lines.push('', '以上交班');
+    return lines.join('\n');
+  }
+  const g = state.night;
+  const lines = [`${roc} 大夜交班`, ''];
+  g.checks.forEach((c, idx) => {
+    lines.push(`${idx + 1}. ${c.label}${c.ok ? '' : '（異常：' + (c.note || '請確認') + '）'}`);
+  });
+  lines.push(`7. 總院128CT容量剩 ${g.ctCap}${g.ctNote ? '（' + g.ctNote + '）' : ''}`);
+  if (g.extraNote.trim()) lines.push(`8. ${g.extraNote.trim()}`);
+  lines.push('', '以上交班');
+  return lines.join('\n');
+}
+
+function updatePreview() {
+  const isManual = state.manualText[state.tab] !== null && state.manualText[state.tab] !== undefined;
+  const ta = document.getElementById('previewText');
+  if (isManual) {
+    ta.value = state.manualText[state.tab];
+  } else {
+    ta.value = generateAutoText();
+  }
+  document.getElementById('manualTag').classList.toggle('hidden', !isManual);
+  document.getElementById('resetPreviewBtn').classList.toggle('hidden', !isManual);
+  document.getElementById('rocDisplay').textContent = toROC(state.date);
+  applyThemeByDate(state.date);
+}
+
+function render() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === state.tab);
+  });
+  const isCal = state.tab === 'calendar';
+  document.getElementById('dateCard').classList.toggle('hidden', isCal);
+  document.getElementById('formContainer').classList.toggle('hidden', isCal);
+  document.getElementById('previewCard').classList.toggle('hidden', isCal);
+  document.getElementById('calendarView').classList.toggle('hidden', !isCal);
+  document.getElementById('bottomBar').classList.toggle('hidden', isCal);
+  if (isCal) {
+    renderCalendar();
+    return;
+  }
+  document.getElementById('handoverDate').value = state.date;
+  const box = document.getElementById('formContainer');
+  if (state.tab === 'nanping') box.innerHTML = renderNanping();
+  else if (state.tab === 'yanping') box.innerHTML = renderYanping();
+  else box.innerHTML = renderNight();
+  updatePreview();
+}
+
+function renderCheckCard(group, idx, c, numLabel) {
+  const isFlash = !!c.flash;
+  return `
+  <div class="card ${isFlash ? 'flash-card' : ''}">
+    <div class="card-title">
+      <span>${numLabel}. ${c.label}</span>
+      ${isFlash ? '<span class="blink-badge">⚠️ 要確喔</span>' : ''}
+    </div>
+    <div class="btn-group">
+      <button type="button" class="chip ok ${c.ok ? 'active' : ''}" data-act="set-check" data-grp="${group}" data-idx="${idx}" data-val="1">正常 / OK</button>
+      <button type="button" class="chip danger ${!c.ok ? 'active' : ''}" data-act="set-check" data-grp="${group}" data-idx="${idx}" data-val="0">異常 / 未完成</button>
+    </div>
+    ${!c.ok ? `<input type="text" class="text-input" style="margin-top:8px;" placeholder="輸入異常說明..." value="${c.note}" data-act="check-note" data-grp="${group}" data-idx="${idx}">` : ''}
+  </div>`;
+}
+
+function renderNanping() {
+  const n = state.nanping;
+  const prefixes = ['85', '86', '87', '88', 'MI-', 'ER', '門診'];
+  const beds = ['-1', '-2', '-3', '-4', '-5', '-6'];
+  const exams = ['CT', 'X-ray', 'Brain+C', 'Abd+C', 'Chest+C', 'F/U X光', 'PET/CT'];
+  const actions = ['同意書未簽，明天做', '已完成', '取消檢查', '改約總院', '請假未歸', '洗腎後照', 'NPO 2hrs', '已通知主護', '已轉知小夜'];
+  const fullWardPreview = [n.wardBed, n.wardExam, n.wardAction].filter(Boolean).join(' ');
+  return `
+    ${n.checks.slice(0,5).map((c, i) => renderCheckCard('nanping', i, c, i + 1)).join('')}
+    <div class="card">
+      <div class="card-title"><span>6. 環境設備數量</span></div>
+      <div class="row" style="margin-bottom:6px;">
+        <span style="min-width:68px;font-weight:700;">微笑椅</span>
+        <button class="chip sm" data-act="step" data-path="nanping.smileChairs" data-d="-1">-1</button>
+        <strong style="min-width:34px;text-align:center;">${n.smileChairs}</strong>
+        <button class="chip sm" data-act="step" data-path="nanping.smileChairs" data-d="1">+1</button>
+      </div>
+      <div class="row" style="margin-bottom:6px;">
+        <span style="min-width:68px;font-weight:700;">牛皮椅</span>
+        <button class="chip sm" data-act="step" data-path="nanping.leatherChairs" data-d="-1">-1</button>
+        <strong style="min-width:34px;text-align:center;">${n.leatherChairs}</strong>
+        <button class="chip sm" data-act="step" data-path="nanping.leatherChairs" data-d="1">+1</button>
+      </div>
+      <div class="row">
+        <span style="min-width:68px;font-weight:700;">點滴架</span>
+        <button class="chip sm" data-act="step" data-path="nanping.ivStands" data-d="-1">-1</button>
+        <strong style="min-width:34px;text-align:center;">${n.ivStands}</strong>
+        <button class="chip sm" data-act="step" data-path="nanping.ivStands" data-d="1">+1</button>
+      </div>
+    </div>
+    ${renderCheckCard('nanping', 5, n.checks[5], 7)}
+    <div class="card">
+      <div class="card-title"><span>8. Maxima-CT 512容量 & 關機狀態</span></div>
+      <div class="num-row">
+        <input type="number" inputmode="numeric" class="num-input" value="${n.ctCap}" data-act="input-path" data-path="nanping.ctCap">
+        <button class="clear-btn" data-act="set-path" data-path="nanping.ctCap" data-val="0">清除</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="step-btn" data-act="step" data-path="nanping.ctCap" data-d="-1000">-1000</button>
+        <button class="step-btn" data-act="step" data-path="nanping.ctCap" data-d="-100">-100</button>
+        <button class="step-btn" data-act="step" data-path="nanping.ctCap" data-d="100">+100</button>
+        <button class="step-btn" data-act="step" data-path="nanping.ctCap" data-d="1000">+1000</button>
+      </div>
+      <div class="btn-group">
+        ${['Maxima-CT已關機', 'Maxima-CT尚未關機（傳NAS中）', '已交班小夜關機'].map(st =>
+          `<button class="chip sm ${n.ctStatus === st ? 'active' : ''}" data-act="set-path" data-path="nanping.ctStatus" data-val="${st}">${st}</button>`
+        ).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>9. 南平病房／檢查處置（選填）</span></div>
+      <div class="sub-box">
+        <div class="sub-title">
+          <span>A. 南平病房識別欄位（病房／床號專區）</span>
+          <button class="clear-btn" style="padding:4px 8px;height:auto;font-size:0.74rem;" data-act="clear-ward-bed">清除床號</button>
+        </div>
+        <div class="btn-group" style="margin-bottom:8px;">
+          ${prefixes.map(p => `<button class="chip sm" data-act="add-ward-prefix" data-val="${p}">${p}</button>`).join('')}
+        </div>
+        <input type="text" class="text-input" placeholder="點上方病房快選或輸入床號（如：8729-3、MI-12）" value="${n.wardBed}" data-act="input-path" data-path="nanping.wardBed">
+        <div class="btn-group" style="margin-top:8px;">
+          ${beds.map(b => `<button class="chip sm" data-act="append-ward-bed" data-val="${b}">${b}</button>`).join('')}
+        </div>
+      </div>
+      <div class="sub-box">
+        <div class="sub-title"><span>B. 檢查項目快選</span></div>
+        <div class="btn-group">
+          ${exams.map(ex => `<button class="chip sm ${n.wardExam === ex ? 'active' : ''}" data-act="set-path" data-path="nanping.wardExam" data-val="${ex}">${ex}</button>`).join('')}
+        </div>
+      </div>
+      <div class="sub-box">
+        <div class="sub-title"><span>C. 處置內容（可自由編輯）</span></div>
+        <div class="btn-group" style="margin-bottom:8px;">
+          ${actions.map(ac => `<button class="chip sm" data-act="set-path" data-path="nanping.wardAction" data-val="${ac}">${ac}</button>`).join('')}
+        </div>
+        <input type="text" class="text-input" placeholder="點選上方或直接輸入處置..." value="${n.wardAction}" data-act="input-path" data-path="nanping.wardAction">
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:space-between;">
+        <span style="font-size:0.82rem;color:#475569;flex:1;">預覽：<strong>${fullWardPreview || '（尚未輸入）'}</strong></span>
+        <button class="chip active sm" data-act="add-ward-item">＋ 加入清單</button>
+      </div>
+      ${n.wardItems.map((it, i) => `
+        <div class="ward-item">
+          <span>${it}</span>
+          <button class="clear-btn" style="padding:4px 8px;height:auto;font-size:0.74rem;" data-act="del-ward-item" data-idx="${i}">刪除</button>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><span>10. 其他備註（選填）</span></div>
+      <textarea class="note-area" rows="2" placeholder="其他需要交班事項..." data-act="input-path" data-path="nanping.extraNote">${n.extraNote}</textarea>
+    </div>
+  `;
+}
+
+function renderYanping() {
+  const y = state.yanping;
+  const reasons = ['未到檢', '電話未接', '臨時取消', '改約時間', '太痛無法配合', '幽閉恐懼', '躁動退回', '嘔吐退回', '金屬異物取消', '心臟夾待確認', '轉檢未到'];
+  return `
+    ${renderCheckCard('yanping', 0, y.checks[0], 1)}
+    ${renderCheckCard('yanping', 1, y.checks[1], 2)}
+    <div class="card">
+      <div class="card-title"><span>3. 防疫物資 & 美德奈防護衣</span></div>
+      <div class="row">
+        <span style="font-weight:700;">美德奈防護衣件數：</span>
+        <button class="chip sm" data-act="step" data-path="yanping.gownCount" data-d="-1">-1</button>
+        <strong style="min-width:34px;text-align:center;">${y.gownCount}</strong>
+        <button class="chip sm" data-act="step" data-path="yanping.gownCount" data-d="1">+1</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>4. MRI 排程狀態與人次</span></div>
+      <div class="btn-group" style="margin-bottom:8px;">
+        <button class="chip ok ${y.mriAllArrived ? 'active' : ''}" data-act="set-bool" data-path="yanping.mriAllArrived" data-val="1">排程皆到檢</button>
+        <button class="chip warn ${!y.mriAllArrived ? 'active' : ''}" data-act="set-bool" data-path="yanping.mriAllArrived" data-val="0">有未到檢 / 取消</button>
+      </div>
+      ${!y.mriAllArrived ? `
+        <div class="sub-box">
+          <div class="sub-title"><span>A. 未到檢／取消人數（數字可調）</span></div>
+          <div class="row">
+            <button class="chip sm" data-act="step" data-path="yanping.mriMissCount" data-d="-1">-1</button>
+            <strong style="min-width:34px;text-align:center;font-size:1.1rem;">${y.mriMissCount} 位</strong>
+            <button class="chip sm" data-act="step" data-path="yanping.mriMissCount" data-d="1">+1</button>
+            ${[1,2,3,4,5].map(num => `<button class="chip sm ${y.mriMissCount === num ? 'active' : ''}" data-act="set-num" data-path="yanping.mriMissCount" data-val="${num}">${num}位</button>`).join('')}
+          </div>
+        </div>
+        <div class="sub-box">
+          <div class="sub-title">
+            <span>B. 預設原因（可複選，獨立於人數）</span>
+            <button class="clear-btn" style="padding:4px 8px;height:auto;font-size:0.74rem;" data-act="clear-mri-reasons">清除</button>
+          </div>
+          <div class="btn-group" style="margin-bottom:8px;">
+            ${reasons.map(r => `<button class="chip sm ${y.mriMissReasons.includes(r) ? 'active' : ''}" data-act="toggle-mri-reason" data-val="${r}">${r}</button>`).join('')}
+          </div>
+          <input type="text" class="text-input" placeholder="其他自訂原因補充..." value="${y.mriMissCustom}" data-act="input-path" data-path="yanping.mriMissCustom">
+        </div>
+      ` : ''}
+      <div class="sub-box">
+        <div class="row" style="margin-bottom:6px;">
+          <span style="min-width:54px;font-weight:700;">健保：</span>
+          <button class="chip sm" data-act="step" data-path="yanping.mriNHI" data-d="-5">-5</button>
+          <button class="chip sm" data-act="step" data-path="yanping.mriNHI" data-d="-1">-1</button>
+          <strong style="min-width:30px;text-align:center;">${y.mriNHI}</strong>
+          <button class="chip sm" data-act="step" data-path="yanping.mriNHI" data-d="1">+1</button>
+          <button class="chip sm" data-act="step" data-path="yanping.mriNHI" data-d="5">+5</button>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <span style="min-width:54px;font-weight:700;">高檢：</span>
+          <button class="chip sm" data-act="step" data-path="yanping.mriHealth" data-d="-1">-1</button>
+          <strong style="min-width:30px;text-align:center;">${y.mriHealth}</strong>
+          <button class="chip sm" data-act="step" data-path="yanping.mriHealth" data-d="1">+1</button>
+        </div>
+        <div class="row">
+          <span style="min-width:54px;font-weight:700;">轉檢：</span>
+          <button class="chip sm" data-act="step" data-path="yanping.mriTransfer" data-d="-1">-1</button>
+          <strong style="min-width:30px;text-align:center;">${y.mriTransfer}</strong>
+          <button class="chip sm" data-act="step" data-path="yanping.mriTransfer" data-d="1">+1</button>
+        </div>
+      </div>
+    </div>
+    ${renderCheckCard('yanping', 3, y.checks[3], 5)}
+    <div class="card">
+      <div class="card-title"><span>6. 第一MRI冰水溫度</span></div>
+      <div class="row">
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri1Temp" data-d="-0.5">-0.5</button>
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri1Temp" data-d="-0.1">-0.1</button>
+        <strong style="min-width:64px;text-align:center;font-size:1.15rem;">${y.mri1Temp.toFixed(1)}°C</strong>
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri1Temp" data-d="0.1">+0.1</button>
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri1Temp" data-d="0.5">+0.5</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>7. 第二MRI冰水溫度</span></div>
+      <div class="row">
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri2Temp" data-d="-0.5">-0.5</button>
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri2Temp" data-d="-0.1">-0.1</button>
+        <strong style="min-width:64px;text-align:center;font-size:1.15rem;">${y.mri2Temp.toFixed(1)}°C</strong>
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri2Temp" data-d="0.1">+0.1</button>
+        <button class="chip sm" data-act="step-f" data-path="yanping.mri2Temp" data-d="0.5">+0.5</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>8. 其他備註（選填）</span></div>
+      <textarea class="note-area" rows="2" placeholder="其他需要交班事項..." data-act="input-path" data-path="yanping.extraNote">${y.extraNote}</textarea>
+    </div>
+  `;
+}
+
+function renderNight() {
+  const g = state.night;
+  return `
+    ${g.checks.map((c, i) => renderCheckCard('night', i, c, i + 1)).join('')}
+    <div class="card">
+      <div class="card-title"><span>7. 總院128CT 容量</span></div>
+      <div class="num-row">
+        <input type="number" inputmode="numeric" class="num-input" value="${g.ctCap}" data-act="input-path" data-path="night.ctCap">
+        <button class="clear-btn" data-act="set-path" data-path="night.ctCap" data-val="0">清除</button>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <button class="step-btn" data-act="step" data-path="night.ctCap" data-d="-1000">-1000</button>
+        <button class="step-btn" data-act="step" data-path="night.ctCap" data-d="-100">-100</button>
+        <button class="step-btn" data-act="step" data-path="night.ctCap" data-d="100">+100</button>
+        <button class="step-btn" data-act="step" data-path="night.ctCap" data-d="1000">+1000</button>
+      </div>
+      <input type="text" class="text-input" placeholder="備註（選填）..." value="${g.ctNote}" data-act="input-path" data-path="night.ctNote">
+    </div>
+    <div class="card">
+      <div class="card-title"><span>8. 其他備註（選填）</span></div>
+      <textarea class="note-area" rows="2" placeholder="如：B1天花板漏水觀察、電腦異常..." data-act="input-path" data-path="night.extraNote">${g.extraNote}</textarea>
+    </div>
+  `;
+}
+
+function renderCalendar() {
+  const monthStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+  document.getElementById('calMonthTitle').textContent = `${calYear - 1911}年 ${calMonth + 1}月 (${monthStr})`;
+  document.getElementById('wmNum').textContent = String(calMonth + 1);
+  document.getElementById('wmEn').textContent = MONTH_EN[calMonth];
+  document.getElementById('calWeekHeader').innerHTML =
+    ['日','一','二','三','四','五','六'].map(w => `<div class="cal-week">${w}</div>`).join('');
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const todayStr = toISO(new Date());
+
+  const cleanList = dedupeByDateShift(cachedRecords);
+  const byDate = {};
+  cleanList.forEach(r => {
+    if (!byDate[r.isoDate]) byDate[r.isoDate] = new Set();
+    if (String(r.shift).includes('南平')) byDate[r.isoDate].add('nanping');
+    if (String(r.shift).includes('延平')) byDate[r.isoDate].add('yanping');
+    if (String(r.shift).includes('大夜')) byDate[r.isoDate].add('night');
+  });
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${monthStr}-${String(d).padStart(2, '0')}`;
+    const shifts = byDate[iso] || new Set();
+    const dots = [...shifts].map(s => `<span class="dot ${s}"></span>`).join('');
+    html += `<div class="cal-cell ${iso === todayStr ? 'today' : ''} ${iso === selectedCalDate ? 'selected' : ''}" data-cal-date="${iso}">
+      <span>${d}</span>
+      <div class="dots">${dots}</div>
+    </div>`;
+  }
+  document.getElementById('calDaysGrid').innerHTML = html;
+
+  document.getElementById('selectedDayTitle').textContent = `${toROC(selectedCalDate)} 交班紀錄`;
+  const recs = cleanList.filter(r => r.isoDate === selectedCalDate);
+  const cont = document.getElementById('dayRecordsContainer');
+  if (!recs.length) {
+    cont.innerHTML = '<div style="color:#64748b;">當日尚無交班紀錄（點上方「重新同步雲端」可抓最新資料）</div>';
+  } else {
+    cont.innerHTML = recs.map((r, i) => {
+      const cls = String(r.shift).includes('延平') ? 'yanping' : (String(r.shift).includes('大夜') ? 'night' : '');
+      return `<div class="record-card ${cls}">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <strong>${r.shift}交班</strong>
+          <div class="row" style="gap:6px;">
+            <button class="chip sm" data-copy-rec="${i}">複製</button>
+            <button class="chip sm del-btn" data-del-rec="${i}">🗑️ 刪除</button>
+          </div>
+        </div>
+        <div style="white-space:pre-wrap;font-size:0.84rem;color:#1e293b;">${r.content}</div>
+      </div>`;
+    }).join('');
+    cont.querySelectorAll('[data-copy-rec]').forEach(btn => {
+      btn.addEventListener('click', () => copyText(recs[Number(btn.dataset.copyRec)].content));
+    });
+    cont.querySelectorAll('[data-del-rec]').forEach(btn => {
+      btn.addEventListener('click', () => deleteRecord(recs[Number(btn.dataset.delRec)]));
+    });
+  }
+}
+
+function setByPath(path, val) {
+  const keys = path.split('.');
+  let obj = state;
+  for (let i = 0; i < keys.length - 1; i++) obj = obj[keys[i]];
+  obj[keys[keys.length - 1]] = val;
+}
+function getByPath(path) {
+  return path.split('.').reduce((o, k) => o[k], state);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => showToast('✅ 已複製')).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  showToast('✅ 已複製');
+}
+
+document.addEventListener('click', (e) => {
+  const tabBtn = e.target.closest('.tab-btn');
+  if (tabBtn) {
+    state.tab = tabBtn.dataset.tab;
+    saveState();
+    render();
+    if (state.tab === 'calendar') {
+      fetchCloudRecords(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`);
+    }
+    return;
+  }
+
+  const calCell = e.target.closest('[data-cal-date]');
+  if (calCell) {
+    selectedCalDate = calCell.dataset.calDate;
+    renderCalendar();
+    return;
+  }
+
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+
+  // 點選表單按鈕時解除手動鎖定，讓預覽自動反映最新變更
+  state.manualText[state.tab] = null;
+
+  if (act === 'set-check') {
+    state[btn.dataset.grp].checks[Number(btn.dataset.idx)].ok = btn.dataset.val === '1';
+  } else if (act === 'step') {
+    const p = btn.dataset.path, d = Number(btn.dataset.d);
+    setByPath(p, Math.max(0, Number(getByPath(p)) + d));
+  } else if (act === 'step-f') {
+    const p = btn.dataset.path, d = Number(btn.dataset.d);
+    setByPath(p, Math.round((Number(getByPath(p)) + d) * 10) / 10);
+  } else if (act === 'set-path') {
+    setByPath(btn.dataset.path, btn.dataset.val === '0' ? 0 : btn.dataset.val);
+  } else if (act === 'set-num') {
+    setByPath(btn.dataset.path, Number(btn.dataset.val));
+  } else if (act === 'set-bool') {
+    setByPath(btn.dataset.path, btn.dataset.val === '1');
+  } else if (act === 'add-ward-prefix') {
+    state.nanping.wardBed = btn.dataset.val;
+  } else if (act === 'append-ward-bed') {
+    state.nanping.wardBed += btn.dataset.val;
+  } else if (act === 'clear-ward-bed') {
+    state.nanping.wardBed = '';
+  } else if (act === 'add-ward-item') {
+    const txt = [state.nanping.wardBed, state.nanping.wardExam, state.nanping.wardAction].filter(Boolean).join(' ').trim();
+    if (!txt) return showToast('請先輸入床號或處置');
+    state.nanping.wardItems.push(txt);
+    state.nanping.wardBed = '';
+    state.nanping.wardAction = '';
+  } else if (act === 'del-ward-item') {
+    state.nanping.wardItems.splice(Number(btn.dataset.idx), 1);
+  } else if (act === 'toggle-mri-reason') {
+    const val = btn.dataset.val;
+    const arr = state.yanping.mriMissReasons;
+    const i = arr.indexOf(val);
+    if (i >= 0) arr.splice(i, 1); else arr.push(val);
+  } else if (act === 'clear-mri-reasons') {
+    state.yanping.mriMissReasons = [];
+    state.yanping.mriMissCustom = '';
+  }
+  saveState();
+  render();
+});
+
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'previewText') {
+    state.manualText[state.tab] = el.value;
+    document.getElementById('manualTag').classList.remove('hidden');
+    document.getElementById('resetPreviewBtn').classList.remove('hidden');
+    saveState();
+    return;
+  }
+  if (el.id === 'handoverDate') {
+    state.date = el.value;
+    state.manualText[state.tab] = null;
+    saveState();
+    updatePreview();
+    return;
+  }
+  const act = el.dataset.act;
+  if (act === 'check-note') {
+    state[el.dataset.grp].checks[Number(el.dataset.idx)].note = el.value;
+    state.manualText[state.tab] = null;
+    saveState();
+    updatePreview();
+  } else if (act === 'input-path') {
+    const val = el.type === 'number' ? Number(el.value || 0) : el.value;
+    setByPath(el.dataset.path, val);
+    state.manualText[state.tab] = null;
+    saveState();
+    updatePreview();
+  }
+});
+
+document.getElementById('resetPreviewBtn').addEventListener('click', () => {
+  state.manualText[state.tab] = null;
+  saveState();
+  updatePreview();
+  showToast('↺ 已恢復自動產生文字');
+});
+
+document.getElementById('cloudSaveBtn').addEventListener('click', saveToCloud);
+document.getElementById('prevMonthBtn').addEventListener('click', () => {
+  calMonth--;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  fetchCloudRecords(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`);
+});
+document.getElementById('nextMonthBtn').addEventListener('click', () => {
+  calMonth++;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  fetchCloudRecords(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`);
+});
+document.getElementById('refreshCloudBtn').addEventListener('click', () => {
+  fetchCloudRecords(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`);
+});
+
+render();
+</script>
+</body>
+</html>
